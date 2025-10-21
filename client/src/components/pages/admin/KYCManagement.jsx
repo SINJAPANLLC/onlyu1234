@@ -698,6 +698,25 @@ export default function KYCManagement() {
                           <Download className="w-4 h-4 text-gray-400 group-hover:text-blue-600 transition-colors" />
                         </a>
                       )}
+                      {selectedApplication.documents.selfieWithID && (
+                        <a
+                          href={`/api/proxy/.private/${selectedApplication.documents.selfieWithID.split('/').pop()}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between p-3 bg-white border border-pink-200 rounded-lg hover:bg-pink-50 hover:border-pink-300 transition-all group"
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className="p-2 bg-pink-100 rounded-lg group-hover:bg-pink-200 transition-colors">
+                              <User className="w-4 h-4 text-pink-600" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">身分証を持ったセルフィー</div>
+                              <div className="text-xs text-gray-500">本人確認写真</div>
+                            </div>
+                          </div>
+                          <Download className="w-4 h-4 text-gray-400 group-hover:text-pink-600 transition-colors" />
+                        </a>
+                      )}
                       {selectedApplication.documents.addressProof && (
                         <a
                           href={`/api/proxy/.private/${selectedApplication.documents.addressProof.split('/').pop()}`}

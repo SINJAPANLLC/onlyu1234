@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Upload, 
@@ -12,7 +12,8 @@ import {
     Eye,
     Download,
     Trash2,
-    Image as ImageIcon
+    Image as ImageIcon,
+    Camera
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -26,12 +27,18 @@ const DocumentSubmissionPage = () => {
     const [formData, setFormData] = useState(null);
     const [documents, setDocuments] = useState({
         identityDocument: null,
-        addressProof: null
+        addressProof: null,
+        selfieWithID: null
     });
     const [previews, setPreviews] = useState({
         identityDocument: null,
-        addressProof: null
+        addressProof: null,
+        selfieWithID: null
     });
+    const [showCamera, setShowCamera] = useState(false);
+    const videoRef = useRef(null);
+    const canvasRef = useRef(null);
+    const streamRef = useRef(null);
     const [uploading, setUploading] = useState(false);
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -42,6 +49,13 @@ const DocumentSubmissionPage = () => {
             description: '運転免許証、パスポート、マイナンバーカードのいずれか',
             required: true,
             acceptedFormats: '.jpg,.jpeg,.png,.pdf',
+            maxSize: 10 * 1024 * 1024 // 10MB
+        },
+        selfieWithID: {
+            label: '身分証を持ったセルフィー',
+            description: '身分証明書を手に持った状態で自撮りした写真',
+            required: true,
+            acceptedFormats: '.jpg,.jpeg,.png',
             maxSize: 10 * 1024 * 1024 // 10MB
         },
         addressProof: {
@@ -119,6 +133,72 @@ const DocumentSubmissionPage = () => {
         setErrors(prev => ({ ...prev, [type]: null }));
     };
 
+    // Camera functions
+    const startCamera = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: 'user' },
+                audio: false 
+            });
+            
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+                streamRef.current = stream;
+            }
+            
+            setShowCamera(true);
+        } catch (error) {
+            console.error('Camera access error:', error);
+            setErrors(prev => ({ 
+                ...prev, 
+                selfieWithID: 'カメラへのアクセスが拒否されました。ブラウザの設定を確認してください。' 
+            }));
+        }
+    };
+
+    const stopCamera = () => {
+        if (streamRef.current) {
+            streamRef.current.getTracks().forEach(track => track.stop());
+            streamRef.current = null;
+        }
+        setShowCamera(false);
+    };
+
+    const capturePhoto = () => {
+        if (!videoRef.current || !canvasRef.current) return;
+
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        const context = canvas.getContext('2d');
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob((blob) => {
+            if (blob) {
+                const file = new File([blob], 'selfie-with-id.jpg', { type: 'image/jpeg' });
+                setDocuments(prev => ({ ...prev, selfieWithID: file }));
+                
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    setPreviews(prev => ({ ...prev, selfieWithID: reader.result }));
+                };
+                reader.readAsDataURL(file);
+                
+                stopCamera();
+            }
+        }, 'image/jpeg', 0.9);
+    };
+
+    useEffect(() => {
+        return () => {
+            if (streamRef.current) {
+                streamRef.current.getTracks().forEach(track => track.stop());
+            }
+        };
+    }, []);
+
     const uploadToObjectStorage = async (file, folder = '.private') => {
         const formData = new FormData();
         formData.append('file', file);
@@ -139,8 +219,14 @@ const DocumentSubmissionPage = () => {
     const handleSubmit = async () => {
         // Validate required documents
         const identityError = validateFile(documents.identityDocument, 'identityDocument');
-        if (identityError) {
-            setErrors(prev => ({ ...prev, identityDocument: identityError }));
+        const selfieError = validateFile(documents.selfieWithID, 'selfieWithID');
+        
+        if (identityError || selfieError) {
+            setErrors(prev => ({ 
+                ...prev, 
+                identityDocument: identityError,
+                selfieWithID: selfieError
+            }));
             return;
         }
 
@@ -159,6 +245,13 @@ const DocumentSubmissionPage = () => {
             if (documents.identityDocument) {
                 uploadedDocs.identityDocument = await uploadToObjectStorage(
                     documents.identityDocument, 
+                    '.private'
+                );
+            }
+
+            if (documents.selfieWithID) {
+                uploadedDocs.selfieWithID = await uploadToObjectStorage(
+                    documents.selfieWithID, 
                     '.private'
                 );
             }
@@ -352,6 +445,126 @@ const DocumentSubmissionPage = () => {
                         )}
                     </div>
 
+                    {/* Selfie with ID */}
+                    <div className="mb-8">
+                        <div className="flex items-center justify-between mb-3">
+                            <h3 className="font-semibold text-gray-900 flex items-center">
+                                <Camera className="w-5 h-5 mr-2 text-pink-600" />
+                                {documentTypes.selfieWithID.label}
+                                <span className="text-red-500 ml-1">*</span>
+                            </h3>
+                        </div>
+                        <p className="text-sm text-gray-600 mb-4">
+                            {documentTypes.selfieWithID.description}
+                        </p>
+
+                        {!documents.selfieWithID ? (
+                            <>
+                                {!showCamera ? (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <button
+                                            onClick={startCamera}
+                                            className="border-2 border-dashed border-pink-300 rounded-xl p-6 text-center hover:border-pink-500 hover:bg-pink-50 transition-all"
+                                        >
+                                            <Camera className="w-12 h-12 mx-auto mb-3 text-pink-500" />
+                                            <p className="text-gray-700 font-medium mb-1">
+                                                カメラで撮影
+                                            </p>
+                                            <p className="text-sm text-gray-500">
+                                                身分証を持って自撮り
+                                            </p>
+                                        </button>
+                                        <label className="block cursor-pointer">
+                                            <input
+                                                type="file"
+                                                accept={documentTypes.selfieWithID.acceptedFormats}
+                                                onChange={(e) => handleFileChange(e, 'selfieWithID')}
+                                                className="hidden"
+                                            />
+                                            <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-pink-500 hover:bg-pink-50 transition-all h-full flex flex-col justify-center">
+                                                <Upload className="w-12 h-12 mx-auto mb-3 text-gray-400" />
+                                                <p className="text-gray-700 font-medium mb-1">
+                                                    ファイルから選択
+                                                </p>
+                                                <p className="text-sm text-gray-500">
+                                                    JPG, PNG (最大10MB)
+                                                </p>
+                                            </div>
+                                        </label>
+                                    </div>
+                                ) : (
+                                    <div className="border-2 border-pink-300 rounded-xl p-4 bg-gray-900">
+                                        <video
+                                            ref={videoRef}
+                                            autoPlay
+                                            playsInline
+                                            className="w-full rounded-lg"
+                                        />
+                                        <canvas ref={canvasRef} className="hidden" />
+                                        <div className="flex gap-3 mt-4">
+                                            <button
+                                                onClick={capturePhoto}
+                                                className="flex-1 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-white rounded-xl font-semibold hover:from-pink-600 hover:to-pink-700 transition-all shadow-lg"
+                                            >
+                                                <Camera className="w-5 h-5 inline mr-2" />
+                                                撮影する
+                                            </button>
+                                            <button
+                                                onClick={stopCamera}
+                                                className="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-300 transition-all"
+                                            >
+                                                キャンセル
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="border-2 border-green-200 bg-green-50 rounded-xl p-4">
+                                <div className="flex items-start justify-between">
+                                    <div className="flex items-start space-x-3 flex-1">
+                                        {previews.selfieWithID && (
+                                            <img 
+                                                src={previews.selfieWithID} 
+                                                alt="Selfie Preview" 
+                                                className="w-32 h-32 object-cover rounded-lg"
+                                            />
+                                        )}
+                                        <div className="flex-1">
+                                            <p className="font-medium text-gray-900 break-all">
+                                                {documents.selfieWithID.name}
+                                            </p>
+                                            <p className="text-sm text-gray-600">
+                                                {(documents.selfieWithID.size / 1024).toFixed(1)} KB
+                                            </p>
+                                            <div className="mt-2 flex items-center space-x-1 text-green-600 text-sm">
+                                                <CheckCircle className="w-4 h-4" />
+                                                <span>撮影完了</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={() => removeFile('selfieWithID')}
+                                        className="ml-2 p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
+                                    >
+                                        <Trash2 className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {errors.selfieWithID && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="flex items-center space-x-1 mt-2 text-red-600 text-sm"
+                            >
+                                <AlertCircle className="w-4 h-4" />
+                                <span>{errors.selfieWithID}</span>
+                            </motion.div>
+                        )}
+                    </div>
+
                     {/* Address Proof Upload */}
                     <div className="mb-8">
                         <div className="flex items-center justify-between mb-3">
@@ -448,7 +661,7 @@ const DocumentSubmissionPage = () => {
                             whileTap={{ scale: 0.98 }}
                             type="button"
                             onClick={handleSubmit}
-                            disabled={isSubmitting || !documents.identityDocument}
+                            disabled={isSubmitting || !documents.identityDocument || !documents.selfieWithID}
                             className="flex-1 py-4 px-6 bg-gradient-to-r from-pink-500 to-pink-600 text-white rounded-xl font-semibold hover:from-pink-600 hover:to-pink-700 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
                         >
                             {isSubmitting ? (
