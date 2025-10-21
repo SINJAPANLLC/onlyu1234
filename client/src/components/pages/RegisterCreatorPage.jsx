@@ -42,6 +42,7 @@ const RegisterCreatorPage = () => {
     useEffect(() => {
         const checkCreatorStatus = async () => {
             if (!currentUser) {
+                console.log('No current user, redirecting to login');
                 navigate('/login');
                 return;
             }
@@ -51,18 +52,30 @@ const RegisterCreatorPage = () => {
                 if (userDoc.exists()) {
                     const userData = userDoc.data();
                     
+                    console.log('User data:', {
+                        isCreator: userData.isCreator,
+                        creatorStatus: userData.creatorStatus
+                    });
+                    
                     // If already a creator, redirect to dashboard
-                    if (userData.isCreator) {
+                    if (userData.isCreator === true) {
+                        console.log('User is already a creator, redirecting to dashboard');
+                        alert('既にクリエイターとして登録済みです。');
                         navigate('/creator-dashboard');
                         return;
                     }
                     
                     // If application is pending, show message
                     if (userData.creatorStatus === 'pending') {
+                        console.log('Creator application is pending');
                         alert('クリエイター申請は現在審査中です。結果をお待ちください。');
                         navigate('/account');
                         return;
                     }
+                    
+                    console.log('User can proceed with registration');
+                } else {
+                    console.log('User document does not exist');
                 }
             } catch (error) {
                 console.error('Error checking creator status:', error);
