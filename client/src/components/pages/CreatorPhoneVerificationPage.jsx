@@ -148,47 +148,15 @@ const CreatorPhoneVerificationPage = () => {
             return;
         }
 
-        setIsLoading(true);
-        setError('');
-
-        try {
-            const applicationData = {
-                userId: currentUser.uid,
-                userName: formData.name || '',
-                furiganaFamily: formData.furiganaFamily || '',
-                furiganaFirst: formData.furiganaFirst || '',
-                address: formData.address || '',
-                dob: formData.dob || '',
-                contentKind: formData.contentKind || '',
-                phoneNumber: phoneNumber.replace(/\D/g, ''),
-                status: 'pending',
-                submittedAt: serverTimestamp(),
-                reviewedAt: null,
-                reviewedBy: null,
-                rejectionReason: null
-            };
-            
-            await addDoc(collection(db, 'creatorApplications'), applicationData);
-            
-            await updateDoc(doc(db, 'users', currentUser.uid), {
-                creatorStatus: 'pending',
-                creatorApplicationSubmittedAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
-            });
-            
-            const result = await applyForCreator({
-                ...formData,
-                phoneNumber: phoneNumber.replace(/\D/g, ''),
-                verifiedAt: new Date().toISOString()
-            });
-            
-            navigate('/creator-registration-complete');
-        } catch (err) {
-            console.error('クリエイター申請エラー:', err);
-            setError('申請の送信に失敗しました。もう一度お試しください。');
-        } finally {
-            setIsLoading(false);
-        }
+        // Navigate to document submission page with form data
+        const dataWithPhone = {
+            ...formData,
+            phoneNumber: phoneNumber.replace(/\D/g, ''),
+            verifiedAt: new Date().toISOString()
+        };
+        
+        const encodedData = encodeURIComponent(JSON.stringify(dataWithPhone));
+        navigate(`/document-submission?data=${encodedData}`);
     };
 
     const renderStepContent = () => {
@@ -289,7 +257,7 @@ const CreatorPhoneVerificationPage = () => {
                         <CheckCircle className="w-20 h-20 text-green-500 mx-auto mb-6" />
                         <h2 className="text-2xl font-bold text-gray-900 mb-4">電話番号認証が完了しました！</h2>
                         <p className="text-gray-600 mb-8">
-                            次のステップで書類を提出してください。
+                            次のステップで本人確認書類を提出してください。
                         </p>
                         {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
                         <button
@@ -297,7 +265,7 @@ const CreatorPhoneVerificationPage = () => {
                             disabled={isLoading}
                             className="w-full bg-pink-500 text-white py-3 rounded-xl font-semibold text-lg hover:bg-pink-600 disabled:bg-gray-300 transition-colors"
                         >
-                            {isLoading ? '送信中...' : '次へ進む'}
+                            {isLoading ? '処理中...' : '書類提出へ進む'}
                         </button>
                     </div>
                 );

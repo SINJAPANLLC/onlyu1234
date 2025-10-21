@@ -55,6 +55,7 @@ import HelpPage from './components/pages/HelpPage';
 import SwitchAccountPage from './components/pages/SwitchAccountPage';
 import CreatorPhoneVerificationPage from './components/pages/CreatorPhoneVerificationPage';
 import CreatorRegistrationCompletePage from './components/pages/CreatorRegistrationCompletePage';
+import DocumentSubmissionPage from './components/pages/DocumentSubmissionPage';
 import EditProfilePage from './components/pages/EditProfilePage';
 import ImagePage from './components/pages/ImagePage';
 import LandingPage from './components/pages/LandingPage';
@@ -220,6 +221,7 @@ const AppRoutes = () => {
       <Route path="/referral-program" element={<ProtectedRoute><div>Referral Program Page</div></ProtectedRoute>} />
       <Route path="/switch-account" element={<ProtectedRoute><SwitchAccountPage /></ProtectedRoute>} />
       <Route path="/creator-phone-verification" element={<ProtectedRoute><CreatorPhoneVerificationPage /></ProtectedRoute>} />
+      <Route path="/document-submission" element={<ProtectedRoute><DocumentSubmissionPage /></ProtectedRoute>} />
       <Route path="/creator-registration-complete" element={<ProtectedRoute><CreatorRegistrationCompletePage /></ProtectedRoute>} />
       <Route path="/edit-profile" element={<ProtectedRoute><EditProfilePage /></ProtectedRoute>} />
       <Route path="/image/:id" element={<ProtectedRoute><ImagePage /></ProtectedRoute>} />

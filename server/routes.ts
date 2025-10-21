@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import express from "express";
 import Stripe from "stripe";
 import crypto from "crypto";
+import multer from "multer";
+import { ObjectStorageService } from "./objectStorage";
 
 // Initialize Stripe with secret key from environment variables
 // Reference: blueprint:javascript_stripe integration
@@ -923,6 +925,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error('Error creating payment intent:', error);
       res.status(500).json({ error: 'Error creating payment intent: ' + error.message });
+    }
+  });
+
+  // Upload endpoint for document submission
+  // Handles file uploads to Object Storage (private directory)
+  const upload = multer({ 
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+  });
+
+  app.post("/api/upload", upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+      }
+
+      const folder = req.query.folder as string || '.private';
+      const objectStorageService = new ObjectStorageService();
+      
+      // Get upload URL for private storage
+      const uploadUrl = await objectStorageService.getObjectEntityUploadURL(
+        req.file.mimetype,
+        folder === '.private' ? 'private' : 'public'
+      );
+
+      // Upload file to Object Storage using signed URL
+      const uploadResponse = await fetch(uploadUrl, {
+        method: 'PUT',
+        body: req.file.buffer,
+        headers: {
+          'Content-Type': req.file.mimetype,
+          'Content-Length': req.file.size.toString(),
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload file to Object Storage');
+      }
+
+      // Extract the file path from the upload URL
+      const url = new URL(uploadUrl);
+      const pathParts = url.pathname.split('/');
+      const fileName = pathParts[pathParts.length - 1];
+
+      // Return the normalized object path
+      const normalizedPath = `/objects/${fileName}`;
+
+      res.json({ 
+        url: normalizedPath,
+        fileName: req.file.originalname,
+        size: req.file.size,
+        type: req.file.mimetype
+      });
+    } catch (error: any) {
+      console.error('Error uploading file:', error);
+      res.status(500).json({ error: 'Failed to upload file: ' + error.message });
     }
   });
 

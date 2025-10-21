@@ -108,6 +108,7 @@ export default function KYCManagement() {
           dob: data.dob || '',
           contentKind: data.contentKind || '',
           phoneNumber: data.phoneNumber || '',
+          documents: data.documents || null,
           status: data.status || 'pending',
           submittedDate: submittedDate.toISOString().split('T')[0],
           reviewedDate: reviewedDate ? reviewedDate.toISOString().split('T')[0] : null,
@@ -651,7 +652,7 @@ export default function KYCManagement() {
                     <FileText className="w-4 h-4" />
                     <span>提出書類</span>
                   </h4>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-4 mb-4">
                     <div>
                       <div className="text-xs text-gray-500 mb-1">書類種別</div>
                       <div className="font-medium text-gray-900">{selectedApplication.documentType}</div>
@@ -673,6 +674,51 @@ export default function KYCManagement() {
                       </div>
                     )}
                   </div>
+                  
+                  {/* アップロードされた書類 */}
+                  {selectedApplication.documents && (
+                    <div className="mt-4 space-y-3">
+                      <div className="text-xs text-gray-500 mb-2">アップロードされた書類</div>
+                      {selectedApplication.documents.identityDocument && (
+                        <a
+                          href={`/api/proxy/.private/${selectedApplication.documents.identityDocument.split('/').pop()}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-all group"
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className="p-2 bg-blue-100 rounded-lg group-hover:bg-blue-200 transition-colors">
+                              <FileText className="w-4 h-4 text-blue-600" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">身分証明書</div>
+                              <div className="text-xs text-gray-500">クリックして表示</div>
+                            </div>
+                          </div>
+                          <Download className="w-4 h-4 text-gray-400 group-hover:text-blue-600 transition-colors" />
+                        </a>
+                      )}
+                      {selectedApplication.documents.addressProof && (
+                        <a
+                          href={`/api/proxy/.private/${selectedApplication.documents.addressProof.split('/').pop()}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-all group"
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className="p-2 bg-blue-100 rounded-lg group-hover:bg-blue-200 transition-colors">
+                              <FileText className="w-4 h-4 text-blue-600" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">住所確認書類</div>
+                              <div className="text-xs text-gray-500">クリックして表示</div>
+                            </div>
+                          </div>
+                          <Download className="w-4 h-4 text-gray-400 group-hover:text-blue-600 transition-colors" />
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* 備考 */}
