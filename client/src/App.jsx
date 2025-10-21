@@ -54,6 +54,7 @@ import EmailVerificationPage from './components/pages/EmailVerificationPage';
 import HelpPage from './components/pages/HelpPage';
 import SwitchAccountPage from './components/pages/SwitchAccountPage';
 import CreatorPhoneVerificationPage from './components/pages/CreatorPhoneVerificationPage';
+import CreatorRegistrationCompletePage from './components/pages/CreatorRegistrationCompletePage';
 import EditProfilePage from './components/pages/EditProfilePage';
 import ImagePage from './components/pages/ImagePage';
 import LandingPage from './components/pages/LandingPage';
@@ -215,10 +216,11 @@ const AppRoutes = () => {
       <Route path="/settings/help" element={<ProtectedRoute><HelpPage /></ProtectedRoute>} />
       <Route path="/amount-available" element={<ProtectedRoute><div>Amount Available Page</div></ProtectedRoute>} />
       {/* <Route path="/register-creator" element={<ProtectedRoute><RegisterCreatorPage /></ProtectedRoute>} /> */}
-      <Route path="/register-creator" element={<RegisterCreatorPage />} />
+      <Route path="/register-creator" element={<ProtectedRoute><RegisterCreatorPage /></ProtectedRoute>} />
       <Route path="/referral-program" element={<ProtectedRoute><div>Referral Program Page</div></ProtectedRoute>} />
       <Route path="/switch-account" element={<ProtectedRoute><SwitchAccountPage /></ProtectedRoute>} />
       <Route path="/creator-phone-verification" element={<ProtectedRoute><CreatorPhoneVerificationPage /></ProtectedRoute>} />
+      <Route path="/creator-registration-complete" element={<ProtectedRoute><CreatorRegistrationCompletePage /></ProtectedRoute>} />
       <Route path="/edit-profile" element={<ProtectedRoute><EditProfilePage /></ProtectedRoute>} />
       <Route path="/image/:id" element={<ProtectedRoute><ImagePage /></ProtectedRoute>} />
       <Route path="/lp" element={<LandingPage />} />
