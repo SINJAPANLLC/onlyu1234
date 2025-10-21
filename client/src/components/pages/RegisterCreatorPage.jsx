@@ -36,17 +36,19 @@ const RegisterCreatorPage = () => {
     const [touched, setTouched] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const [showConfirmation, setShowConfirmation] = useState(false);
-    const [checkingStatus, setCheckingStatus] = useState(true);
+    const [checkingStatus, setCheckingStatus] = useState(false);
 
-    // Check if user is already a creator or has pending application
+    // Check if user is logged in
     useEffect(() => {
+        if (!currentUser) {
+            console.log('No current user, redirecting to login');
+            navigate('/login');
+            return;
+        }
+        
+        // Optional: Check creator status (commented out for now)
+        /*
         const checkCreatorStatus = async () => {
-            if (!currentUser) {
-                console.log('No current user, redirecting to login');
-                navigate('/login');
-                return;
-            }
-
             try {
                 const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
                 if (userDoc.exists()) {
@@ -74,17 +76,14 @@ const RegisterCreatorPage = () => {
                     }
                     
                     console.log('User can proceed with registration');
-                } else {
-                    console.log('User document does not exist');
                 }
             } catch (error) {
                 console.error('Error checking creator status:', error);
-            } finally {
-                setCheckingStatus(false);
             }
         };
 
         checkCreatorStatus();
+        */
     }, [currentUser, navigate]);
 
     // Load saved form data from localStorage
