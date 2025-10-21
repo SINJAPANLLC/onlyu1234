@@ -31,8 +31,10 @@ import { useAuth } from '../../context/AuthContext';
 import { db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, updateDoc, increment, arrayUnion, arrayRemove, deleteDoc, orderBy, limit } from 'firebase/firestore';
 
-// Initialize Stripe
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// Initialize Stripe - only if public key is configured
+const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
+    ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
+    : null;
 
 // Payment Form Component
 const PaymentForm = ({ plan, onSuccess, onCancel }) => {

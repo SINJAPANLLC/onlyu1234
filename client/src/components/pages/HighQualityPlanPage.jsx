@@ -16,8 +16,10 @@ import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-
 import { auth, db } from '../../firebase';
 import { doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
-// Initialize Stripe with public key
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// Initialize Stripe with public key - only if configured
+const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY
+  ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
+  : null;
 
 // Payment form component
 const PaymentForm = ({ amount, planId, planName, onSuccess, onCancel }) => {
