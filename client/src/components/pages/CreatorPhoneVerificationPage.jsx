@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Phone, ArrowLeft, ArrowRight, RotateCcw, CheckCircle, AlertCircle, Clock, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useCreator } from '../../context/CreatorContext';
 import { useAuth } from '../../context/AuthContext';
-import { db } from '../../firebase';
+import { auth, db } from '../../firebase';
 import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 
 const CreatorPhoneVerificationPage = () => {
     const { t } = useTranslation();
@@ -22,6 +23,8 @@ const CreatorPhoneVerificationPage = () => {
     const [error, setError] = useState('');
     const [attempts, setAttempts] = useState(0);
     const [formData, setFormData] = useState(null);
+    const [confirmationResult, setConfirmationResult] = useState(null);
+    const recaptchaVerifierRef = useRef(null);
 
     // URLパラメータから前のページのデータを取得
     useEffect(() => {
@@ -44,6 +47,36 @@ const CreatorPhoneVerificationPage = () => {
             return () => clearTimeout(timer);
         }
     }, [countdown]);
+
+    // Initialize reCAPTCHA
+    useEffect(() => {
+        if (!recaptchaVerifierRef.current) {
+            try {
+                recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+                    'size': 'invisible',
+                    'callback': (response) => {
+                        console.log('reCAPTCHA solved');
+                    },
+                    'expired-callback': () => {
+                        console.log('reCAPTCHA expired');
+                        setError('認証がタイムアウトしました。もう一度お試しください。');
+                    }
+                });
+            } catch (error) {
+                console.error('reCAPTCHA initialization error:', error);
+            }
+        }
+
+        return () => {
+            if (recaptchaVerifierRef.current) {
+                try {
+                    recaptchaVerifierRef.current.clear();
+                } catch (error) {
+                    console.error('Error clearing reCAPTCHA:', error);
+                }
+            }
+        };
+    }, []);
 
     const formatPhoneNumber = (value) => {
         const numbers = value.replace(/\D/g, '');
@@ -75,17 +108,65 @@ const CreatorPhoneVerificationPage = () => {
         setAttempts(prev => prev + 1);
 
         try {
-            // 実際のアプリでは、SMS送信APIを呼び出し
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            // Format phone number to E.164 format (+81...)
+            const cleanNumber = phoneNumber.replace(/\D/g, '');
+            let formattedNumber;
             
-            if (attempts >= 2) {
-                throw new Error('認証コードの送信に失敗しました。しばらくしてからお試しください。');
+            if (cleanNumber.startsWith('0')) {
+                // Remove leading 0 and add +81
+                formattedNumber = '+81' + cleanNumber.substring(1);
+            } else if (cleanNumber.startsWith('81')) {
+                formattedNumber = '+' + cleanNumber;
+            } else {
+                formattedNumber = '+81' + cleanNumber;
+            }
+
+            console.log('Sending SMS to:', formattedNumber);
+
+            if (!recaptchaVerifierRef.current) {
+                throw new Error('reCAPTCHA が初期化されていません。ページを再読み込みしてください。');
+            }
+
+            // Send verification code via Firebase Phone Auth
+            const confirmation = await signInWithPhoneNumber(
+                auth,
+                formattedNumber,
+                recaptchaVerifierRef.current
+            );
+            
+            setConfirmationResult(confirmation);
+            setCountdown(300); // 5 minutes
+            setStep(2);
+            
+            console.log('SMS sent successfully');
+        } catch (err) {
+            console.error('SMS send error:', err);
+            let errorMessage = '認証コードの送信に失敗しました。';
+            
+            if (err.code === 'auth/invalid-phone-number') {
+                errorMessage = '無効な電話番号です。正しい形式で入力してください。';
+            } else if (err.code === 'auth/too-many-requests') {
+                errorMessage = 'リクエストが多すぎます。しばらくしてからお試しください。';
+            } else if (err.code === 'auth/quota-exceeded') {
+                errorMessage = 'SMS送信の上限に達しました。後でお試しください。';
             }
             
-            setCountdown(300); // 5分
-            setStep(2);
-        } catch (err) {
-            setError(err.message || '認証コードの送信に失敗しました。');
+            setError(errorMessage);
+            
+            // Reset reCAPTCHA on error
+            if (recaptchaVerifierRef.current) {
+                try {
+                    recaptchaVerifierRef.current.clear();
+                    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+                        'size': 'invisible',
+                        'callback': (response) => {
+                            console.log('reCAPTCHA solved');
+                        }
+                    });
+                } catch (recaptchaError) {
+                    console.error('Error resetting reCAPTCHA:', recaptchaError);
+                }
+            }
         } finally {
             setIsLoading(false);
         }
@@ -96,21 +177,32 @@ const CreatorPhoneVerificationPage = () => {
             setError('6桁の認証コードを入力してください');
             return;
         }
+
+        if (!confirmationResult) {
+            setError('認証セッションが見つかりません。最初からやり直してください。');
+            return;
+        }
         
         setIsLoading(true);
         setError('');
 
         try {
-            // 実際のアプリでは、認証コード検証APIを呼び出し
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            // Verify the code with Firebase
+            await confirmationResult.confirm(verificationCode);
             
-            if (verificationCode !== '123456') {
-                throw new Error('認証コードが正しくありません。');
-            }
-            
+            console.log('Phone verification successful');
             setStep(3);
         } catch (err) {
-            setError(err.message || '認証に失敗しました。');
+            console.error('Verification error:', err);
+            
+            let errorMessage = '認証に失敗しました。';
+            if (err.code === 'auth/invalid-verification-code') {
+                errorMessage = '認証コードが正しくありません。';
+            } else if (err.code === 'auth/code-expired') {
+                errorMessage = '認証コードの有効期限が切れました。再送信してください。';
+            }
+            
+            setError(errorMessage);
         } finally {
             setIsLoading(false);
         }
@@ -119,19 +211,10 @@ const CreatorPhoneVerificationPage = () => {
     const handleResendCode = async () => {
         if (countdown > 0) return;
         
-        setIsLoading(true);
-        setError('');
-        setAttempts(prev => prev + 1);
-
-        try {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            setCountdown(300);
-            alert('認証コードを再送信しました。');
-        } catch (err) {
-            setError('認証コードの再送信に失敗しました。');
-        } finally {
-            setIsLoading(false);
-        }
+        // Reset and resend
+        setStep(1);
+        setVerificationCode('');
+        setConfirmationResult(null);
     };
 
     const handleComplete = async () => {
@@ -339,6 +422,9 @@ const CreatorPhoneVerificationPage = () => {
                     </button>
                 </div>
             )}
+
+            {/* reCAPTCHA container (invisible) */}
+            <div id="recaptcha-container"></div>
         </motion.div>
     );
 };
