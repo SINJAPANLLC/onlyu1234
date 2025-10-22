@@ -596,32 +596,96 @@ const ProfilePage = () => {
             {/* Profile Info */}
             <div className="px-4 pb-4 -mt-20 relative">
                 <div className="flex items-start justify-between mb-4">
-                    {/* Avatar with verification */}
-                    <div className="relative">
-                        <img 
-                            src={profileData.avatar} 
-                            alt={profileData.name} 
-                            className="w-32 h-32 rounded-full border-4 border-white shadow-2xl object-cover" 
-                            data-testid="img-avatar" 
-                        />
-                        {profileData.isVerified && (
-                            <div className="absolute bottom-0 right-0 w-8 h-8 bg-gradient-to-br from-pink-400 to-pink-600 text-white rounded-full flex items-center justify-center shadow-lg z-20" data-testid="verified-badge">
-                                <CheckCircle size={20} />
-                            </div>
-                        )}
-                    </div>
+                    {/* Avatar with verification - Animated */}
+                    <motion.div 
+                        className="relative"
+                        initial={{ scale: 0, rotate: -180 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ type: "spring", stiffness: 200, damping: 20 }}
+                    >
+                        <motion.div
+                            whileHover={{ scale: 1.1, rotate: [0, -5, 5, -5, 0] }}
+                            transition={{ duration: 0.5 }}
+                            className="relative"
+                        >
+                            <motion.div
+                                animate={{ 
+                                    boxShadow: [
+                                        "0 0 20px rgba(236, 72, 153, 0.3)",
+                                        "0 0 40px rgba(236, 72, 153, 0.5)",
+                                        "0 0 20px rgba(236, 72, 153, 0.3)"
+                                    ]
+                                }}
+                                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                                className="rounded-full"
+                            >
+                                <img 
+                                    src={profileData.avatar} 
+                                    alt={profileData.name} 
+                                    className="w-32 h-32 rounded-full border-4 border-white object-cover" 
+                                    data-testid="img-avatar" 
+                                />
+                            </motion.div>
+                            {profileData.isVerified && (
+                                <motion.div 
+                                    initial={{ scale: 0 }}
+                                    animate={{ scale: 1 }}
+                                    transition={{ delay: 0.3, type: "spring", stiffness: 500 }}
+                                    className="absolute bottom-0 right-0 z-20"
+                                >
+                                    <motion.div
+                                        animate={{ 
+                                            scale: [1, 1.2, 1],
+                                            rotate: [0, 360]
+                                        }}
+                                        transition={{ 
+                                            scale: { duration: 2, repeat: Infinity, ease: "easeInOut" },
+                                            rotate: { duration: 20, repeat: Infinity, ease: "linear" }
+                                        }}
+                                        className="w-8 h-8 bg-gradient-to-br from-pink-400 to-pink-600 text-white rounded-full flex items-center justify-center shadow-lg"
+                                        data-testid="verified-badge"
+                                    >
+                                        <CheckCircle size={20} />
+                                    </motion.div>
+                                </motion.div>
+                            )}
+                        </motion.div>
+                    </motion.div>
 
                     {/* Action Buttons */}
                     {isOwnProfile ? (
                         <motion.button 
-                            whileHover={{ scale: 1.05 }} 
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: 0.2, type: "spring" }}
+                            whileHover={{ 
+                                scale: 1.08,
+                                boxShadow: "0 10px 30px rgba(236, 72, 153, 0.4)"
+                            }} 
                             whileTap={{ scale: 0.95 }}
                             onClick={handleEditProfile}
-                            className="bg-gradient-to-r from-pink-500 to-pink-600 text-white px-6 py-2 rounded-full font-bold shadow-lg mt-16"
+                            className="bg-gradient-to-r from-pink-500 to-pink-600 text-white px-6 py-2 rounded-full font-bold shadow-lg mt-16 relative overflow-hidden group"
                             data-testid="button-edit-profile"
                         >
-                            <Edit3 className="w-4 h-4 inline mr-2" />
-                            編集
+                            <motion.div
+                                animate={{
+                                    x: ["-100%", "100%"]
+                                }}
+                                transition={{
+                                    duration: 2,
+                                    repeat: Infinity,
+                                    ease: "linear"
+                                }}
+                                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                            />
+                            <motion.span 
+                                className="relative z-10 flex items-center"
+                                animate={{ rotate: [0, -10, 10, -10, 0] }}
+                                transition={{ duration: 0.5, repeat: Infinity, repeatDelay: 3 }}
+                            >
+                                <Edit3 className="w-4 h-4 inline mr-2" />
+                                編集
+                            </motion.span>
                         </motion.button>
                     ) : (
                         <div className="flex space-x-2 mt-16">
