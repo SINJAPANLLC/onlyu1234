@@ -869,17 +869,6 @@ const ProfilePage = () => {
                                             {content.duration}
                                         </div>
                                     )}
-                                    {isOwnProfile && (
-                                        <motion.button
-                                            whileHover={{ scale: 1.1 }}
-                                            whileTap={{ scale: 0.9 }}
-                                            onClick={(e) => handleDeletePost(content.id, e)}
-                                            className="absolute top-2 left-2 bg-red-500/90 hover:bg-red-600 text-white p-2 rounded-full shadow-lg z-10"
-                                            data-testid={`button-delete-${content.id}`}
-                                        >
-                                            <Trash2 className="w-3 h-3" />
-                                        </motion.button>
-                                    )}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end p-2">
                                         <div className="flex items-center space-x-3 text-white text-xs">
                                             <span className="flex items-center">
