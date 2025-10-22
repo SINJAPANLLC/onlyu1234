@@ -288,13 +288,12 @@ const ProfilePage = () => {
     // ユーザーの投稿を取得
     const fetchUserPosts = async (userId) => {
         try {
-            // Firestoreから投稿を取得（最新50件に制限してパフォーマンス向上）
+            // Firestoreから投稿を取得
+            // Note: orderByを削除してインデックス不要にし、クライアント側でソート
             const postsRef = collection(db, 'posts');
             const q = query(
                 postsRef, 
-                where('userId', '==', userId),
-                orderBy('createdAt', 'desc'),
-                limit(50)
+                where('userId', '==', userId)
             );
             const querySnapshot = await getDocs(q);
 
@@ -322,13 +321,20 @@ const ProfilePage = () => {
                 });
             });
 
-            // Firestoreクエリで既にorderBy('createdAt', 'desc')でソート済みなので、
-            // JavaScriptでの追加ソートは不要
+            // クライアント側で作成日時の降順にソート（新しい投稿が上）
+            posts.sort((a, b) => {
+                const aTime = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+                const bTime = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+                return bTime - aTime;
+            });
             
-            console.log('📋 Posts array:', posts.map(p => ({ id: p.id, thumbnail: p.thumbnail })));
+            // 最新50件に制限
+            const limitedPosts = posts.slice(0, 50);
             
-            setUserPosts(posts);
-            setContentData(posts);
+            console.log('📋 Posts array:', limitedPosts.map(p => ({ id: p.id, thumbnail: p.thumbnail })));
+            
+            setUserPosts(limitedPosts);
+            setContentData(limitedPosts);
         } catch (error) {
             console.error('Error fetching user posts:', error);
             // エラー時は空の配列を設定
