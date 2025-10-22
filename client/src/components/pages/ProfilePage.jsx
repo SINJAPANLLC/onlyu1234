@@ -841,10 +841,19 @@ const ProfilePage = () => {
                                                 {plan.posts}投稿
                                             </div>
                                         </div>
-                                        <div className="text-right">
-                                            <div className="text-xs text-pink-400 line-through mb-1">基本: {plan.price}</div>
-                                            <div className="font-black text-3xl bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">{calculateTotalPrice(plan.price)}</div>
-                                            <div className="text-xs text-pink-500 font-medium mt-1 bg-pink-50 px-2 py-1 rounded-full inline-block">税・手数料込</div>
+                                        <div className="flex flex-col items-end gap-2">
+                                            <div className="text-right">
+                                                <div className="font-black text-3xl bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">{calculateTotalPrice(plan.price)}</div>
+                                                <div className="text-xs text-pink-500 font-medium mt-1">税・手数料込</div>
+                                            </div>
+                                            <motion.button
+                                                whileHover={{ scale: 1.05 }}
+                                                whileTap={{ scale: 0.95 }}
+                                                className="bg-gradient-to-r from-pink-500 to-pink-600 text-white px-6 py-2 rounded-full font-bold shadow-lg text-sm"
+                                                data-testid={`button-subscribe-${plan.id}`}
+                                            >
+                                                加入する
+                                            </motion.button>
                                         </div>
                                     </div>
                                     <p className="text-sm text-pink-900 leading-relaxed mt-3">{plan.description}</p>
