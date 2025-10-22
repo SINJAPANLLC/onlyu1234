@@ -181,9 +181,18 @@ export class ObjectStorageService {
     const entityId = parts.slice(1).join("/");
     console.log('[getObjectEntityFile] entityId:', entityId);
     
-    // Try public directories first
+    // Try public directories first (including legacy buckets)
     const publicPaths = this.getPublicObjectSearchPaths();
-    for (const publicPath of publicPaths) {
+    
+    // Add legacy bucket paths for backward compatibility
+    const legacyBuckets = [
+      'replit-objstore-f0dabea2-e8bb-40c7-baa6-c039cfa355bc/public',
+      'replit-objstore-f0dabea2-e8bb-40c7-baa6-c039cfa355bc/.private'
+    ];
+    
+    const allSearchPaths = [...publicPaths, ...legacyBuckets];
+    
+    for (const publicPath of allSearchPaths) {
       let entityDir = publicPath;
       if (!entityDir.endsWith("/")) {
         entityDir = `${entityDir}/`;
