@@ -587,11 +587,79 @@ const ProfilePage = () => {
                 </motion.button>
             </div>
 
-            {/* Cover Image */}
-            <div className="h-56 bg-gradient-to-br from-pink-400 via-pink-500 to-pink-600 relative overflow-hidden">
-                <img src={profileData.coverImage} alt="Cover" className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-pink-500/10 to-pink-600/30" />
-            </div>
+            {/* Cover Image - Animated */}
+            <motion.div 
+                className="h-56 bg-gradient-to-br from-pink-400 via-pink-500 to-pink-600 relative overflow-hidden"
+                initial={{ scaleY: 0, transformOrigin: "top" }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+            >
+                <motion.div
+                    initial={{ scale: 1.3, y: 50 }}
+                    animate={{ scale: 1, y: 0 }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    className="relative w-full h-full"
+                >
+                    <motion.img 
+                        src={profileData.coverImage} 
+                        alt="Cover" 
+                        className="w-full h-full object-cover"
+                        animate={{ 
+                            scale: [1, 1.05, 1],
+                        }}
+                        transition={{ 
+                            duration: 8, 
+                            repeat: Infinity, 
+                            ease: "easeInOut" 
+                        }}
+                    />
+                </motion.div>
+                <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.3, duration: 0.5 }}
+                    className="absolute inset-0 bg-gradient-to-b from-transparent via-pink-500/10 to-pink-600/30" 
+                />
+                {/* Floating particles effect */}
+                <motion.div
+                    animate={{
+                        y: [0, -20, 0],
+                        opacity: [0.3, 0.6, 0.3]
+                    }}
+                    transition={{
+                        duration: 3,
+                        repeat: Infinity,
+                        ease: "easeInOut"
+                    }}
+                    className="absolute top-10 left-10 w-20 h-20 bg-white/10 rounded-full blur-xl"
+                />
+                <motion.div
+                    animate={{
+                        y: [0, -30, 0],
+                        opacity: [0.2, 0.5, 0.2]
+                    }}
+                    transition={{
+                        duration: 4,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                        delay: 1
+                    }}
+                    className="absolute top-20 right-16 w-32 h-32 bg-white/10 rounded-full blur-xl"
+                />
+                <motion.div
+                    animate={{
+                        y: [0, -15, 0],
+                        opacity: [0.3, 0.7, 0.3]
+                    }}
+                    transition={{
+                        duration: 3.5,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                        delay: 0.5
+                    }}
+                    className="absolute bottom-10 left-1/3 w-24 h-24 bg-white/10 rounded-full blur-xl"
+                />
+            </motion.div>
 
             {/* Profile Info */}
             <div className="px-4 pb-4 -mt-20 relative">
