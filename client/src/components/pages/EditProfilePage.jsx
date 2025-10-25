@@ -159,12 +159,8 @@ const EditProfilePage = () => {
 
         const data = await response.json();
         
-        // /objects/xxx.png → /api/proxy/public/xxx.png に変換
-        const filename = data.url.split('/').pop();
-        const proxyUrl = `/api/proxy/${folder}/${filename}`;
-        const fullUrl = `${window.location.origin}${proxyUrl}`;
-        
-        return fullUrl;
+        // サーバーから返されたURLをそのまま使用（GCS公開URL）
+        return data.url;
     };
 
     const validateForm = () => {
