@@ -184,7 +184,13 @@ const EditProfilePage = () => {
         }
 
         const data = await response.json();
-        return data.url;
+        
+        // 相対パスをフルURLに変換
+        const fullUrl = data.url.startsWith('http') 
+            ? data.url 
+            : `${window.location.origin}${data.url}`;
+        
+        return fullUrl;
     };
 
     const validateForm = () => {
