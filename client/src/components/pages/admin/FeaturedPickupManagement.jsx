@@ -186,14 +186,22 @@ export default function FeaturedPickupManagement() {
         })
         .slice(0, 20);
 
+      console.log(`✅ Firestoreから${postsSnapshot.docs.length}件の投稿を取得しました`);
+      console.log(`🔍 フィルタ後: ${postsData.length}件の投稿を表示`);
+      if (postsData.length > 0) {
+        console.log('最新の投稿:', postsData[0]);
+      }
+      
       setPosts(postsData);
       
       if (postsData.length === 0) {
         toast({
           title: '投稿が見つかりません',
-          description: 'Firestoreに投稿データがありません。先に投稿を作成してください。',
+          description: `Firestoreに投稿データがありません（検索語句: "${searchTerm}"）。先に投稿を作成してください。`,
           variant: 'destructive'
         });
+      } else {
+        console.log(`✅ ${postsData.length}件の投稿を表示中`);
       }
     } catch (error) {
       console.error('Error searching posts:', error);
