@@ -1323,6 +1323,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error: any) {
       console.error('Error proxying file:', error);
+      
+      // For PNG/JPG avatar images, return default avatar image instead of 404
+      const { filename } = req.params;
+      if (filename.match(/\.(png|jpg|jpeg|gif)$/i)) {
+        console.log(`⚠️ Image not found, redirecting to default avatar`);
+        // Redirect to a default avatar
+        const defaultAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + filename;
+        return res.redirect(defaultAvatar);
+      }
+      
       res.status(404).json({ error: 'File not found' });
     }
   });
