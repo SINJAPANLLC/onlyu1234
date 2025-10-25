@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Crown, Trophy, Medal, Star, TrendingUp, Users, Heart, Eye, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebase';
-import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, where, getDocs } from 'firebase/firestore';
 import BottomNavigationWithCreator from '../BottomNavigationWithCreator';
 
 const CreatorRankingPage = () => {
@@ -11,6 +11,7 @@ const CreatorRankingPage = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('monthly');
   const [rankings, setRankings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const periods = [
     { id: 'daily', name: '日間' },
@@ -20,33 +21,127 @@ const CreatorRankingPage = () => {
   ];
 
   useEffect(() => {
-    const creatorsQuery = query(
-      collection(db, 'users'),
-      orderBy('followers', 'desc'),
-      limit(20)
+    setLoading(true);
+    setError(null);
+    
+    // 期間の日付範囲を計算
+    const getDateRange = () => {
+      const now = new Date();
+      const startDate = new Date();
+      
+      switch (selectedPeriod) {
+        case 'daily':
+          startDate.setDate(now.getDate() - 1);
+          break;
+        case 'weekly':
+          startDate.setDate(now.getDate() - 7);
+          break;
+        case 'monthly':
+          startDate.setMonth(now.getMonth() - 1);
+          break;
+        case 'yearly':
+          startDate.setFullYear(now.getFullYear() - 1);
+          break;
+        default:
+          startDate.setMonth(now.getMonth() - 1);
+      }
+      
+      return startDate;
+    };
+
+    const startDate = getDateRange();
+
+    // 期間内の投稿のみを取得（パフォーマンス改善）
+    const postsQuery = query(
+      collection(db, 'posts'),
+      where('createdAt', '>=', startDate),
+      orderBy('createdAt', 'desc'),
+      limit(500)
     );
 
-    const unsubscribe = onSnapshot(creatorsQuery, (snapshot) => {
-      const creatorsData = snapshot.docs.map((doc, index) => {
-        const data = doc.data();
-        return {
-          rank: index + 1,
-          id: doc.id,
-          name: data.displayName || data.name || '名無しさん',
-          avatar: data.photoURL || data.avatar || 'https://images.unsplash.com/photo-1494790108755-2616c933448c?w=100&h=100&fit=crop&crop=face',
-          followers: data.followers || 0,
-          likes: data.totalLikes || 0,
-          views: data.totalViews || 0,
-          earnings: data.monthlyEarnings || 0,
-          isVerified: data.isVerified || false,
-          trend: data.trend || 'stable'
-        };
-      });
-      setRankings(creatorsData);
-      setLoading(false);
-    });
+    const fetchRankings = async () => {
+      try {
+        const postsSnapshot = await getDocs(postsQuery);
+        const creatorStats = {};
 
-    return () => unsubscribe();
+        // 投稿を集計
+        postsSnapshot.docs.forEach((doc) => {
+          const post = doc.data();
+          const userId = post.userId;
+          
+          if (!creatorStats[userId]) {
+            creatorStats[userId] = {
+              likes: 0,
+              bookmarks: 0,
+              views: 0,
+              posts: 0
+            };
+          }
+          
+          creatorStats[userId].likes += post.likes || 0;
+          creatorStats[userId].bookmarks += post.bookmarks || 0;
+          creatorStats[userId].views += post.views || 0;
+          creatorStats[userId].posts += 1;
+        });
+
+        // クリエイター情報を取得
+        const creatorIds = Object.keys(creatorStats);
+        if (creatorIds.length === 0) {
+          setRankings([]);
+          setLoading(false);
+          return;
+        }
+
+        // クリエイター情報を取得（バッチ処理）
+        const chunks = [];
+        for (let i = 0; i < creatorIds.length; i += 10) {
+          chunks.push(creatorIds.slice(i, i + 10));
+        }
+
+        const usersData = [];
+        for (const chunk of chunks) {
+          const usersQuery = query(
+            collection(db, 'users'),
+            where('__name__', 'in', chunk)
+          );
+          const usersSnapshot = await getDocs(usersQuery);
+          usersSnapshot.docs.forEach(doc => {
+            const userData = doc.data();
+            const stats = creatorStats[doc.id];
+            usersData.push({
+              id: doc.id,
+              name: userData.displayName || userData.name || '名無しさん',
+              avatar: userData.photoURL || userData.avatar || 'https://images.unsplash.com/photo-1494790108755-2616c933448c?w=100&h=100&fit=crop&crop=face',
+              followers: userData.followers || 0,
+              likes: stats.likes,
+              views: stats.views,
+              earnings: userData.monthlyEarnings || 0,
+              isVerified: userData.isVerified || false,
+              trend: userData.trend || 'stable',
+              score: stats.likes + stats.bookmarks
+            });
+          });
+        }
+
+        // スコア順にソート
+        usersData.sort((a, b) => b.score - a.score);
+
+        // ランク付け
+        const rankedData = usersData.slice(0, 20).map((creator, index) => ({
+          ...creator,
+          rank: index + 1
+        }));
+
+        setRankings(rankedData);
+        setLoading(false);
+      } catch (err) {
+        console.error('ランキングデータの取得に失敗しました:', err);
+        setError('ランキングデータの取得に失敗しました。もう一度お試しください。');
+        setLoading(false);
+      }
+    };
+
+    fetchRankings();
   }, [selectedPeriod]);
 
   const getRankIcon = (rank) => {
@@ -93,6 +188,34 @@ const CreatorRankingPage = () => {
         
         <div className="flex items-center justify-center h-96">
           <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-16 h-16 border-4 border-pink-500 border-t-transparent rounded-full" />
+        </div>
+        
+        <BottomNavigationWithCreator active="account" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-50 via-white to-purple-50 pb-20">
+        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="sticky top-0 bg-gradient-to-r from-pink-500 to-pink-600 border-b border-pink-300 p-6 flex items-center z-10 shadow-lg">
+          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => navigate(-1)} className="text-white mr-4 p-2 hover:bg-white/20 rounded-full" data-testid="button-back">
+            <ArrowLeft size={24} />
+          </motion.button>
+          <div className="flex items-center">
+            <Trophy className="w-7 h-7 text-white mr-3" />
+            <h1 className="text-2xl font-bold text-white">クリエイターランキング</h1>
+          </div>
+        </motion.div>
+        
+        <div className="flex flex-col items-center justify-center h-96 p-6">
+          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring" }} className="bg-red-100 rounded-full p-6 mb-4">
+            <Trophy className="w-16 h-16 text-red-500" />
+          </motion.div>
+          <p className="text-gray-700 font-medium text-center mb-4">{error}</p>
+          <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => window.location.reload()} className="bg-gradient-to-r from-pink-500 to-pink-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg" data-testid="button-retry">
+            再読み込み
+          </motion.button>
         </div>
         
         <BottomNavigationWithCreator active="account" />
