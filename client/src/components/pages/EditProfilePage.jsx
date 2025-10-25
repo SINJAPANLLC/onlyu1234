@@ -120,30 +120,52 @@ const EditProfilePage = () => {
         const file = e.target.files[0];
         if (!file) return;
 
-        // プレビュー表示用
+        // プレビュー表示用（ローカル）
         const reader = new FileReader();
         reader.onload = (e) => {
             setAvatar(e.target.result);
         };
         reader.readAsDataURL(file);
         
-        // ファイルを保存して後でアップロード
-        setAvatarFile(file);
+        // 即座にObject Storageにアップロード
+        setUploadingAvatar(true);
+        try {
+            const uploadedUrl = await uploadImageToStorage(file, 'public');
+            setAvatar(uploadedUrl);
+            setAvatarFile(null); // ファイルは不要（すでにアップロード済み）
+            console.log('✅ Avatar uploaded immediately:', uploadedUrl);
+        } catch (error) {
+            console.error('Avatar upload failed:', error);
+            alert('アバター画像のアップロードに失敗しました');
+        } finally {
+            setUploadingAvatar(false);
+        }
     };
 
     const handleCoverUpload = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        // プレビュー表示用
+        // プレビュー表示用（ローカル）
         const reader = new FileReader();
         reader.onload = (e) => {
             setCoverImage(e.target.result);
         };
         reader.readAsDataURL(file);
         
-        // ファイルを保存して後でアップロード
-        setCoverFile(file);
+        // 即座にObject Storageにアップロード
+        setUploadingCover(true);
+        try {
+            const uploadedUrl = await uploadImageToStorage(file, 'public');
+            setCoverImage(uploadedUrl);
+            setCoverFile(null); // ファイルは不要（すでにアップロード済み）
+            console.log('✅ Cover uploaded immediately:', uploadedUrl);
+        } catch (error) {
+            console.error('Cover upload failed:', error);
+            alert('カバー画像のアップロードに失敗しました');
+        } finally {
+            setUploadingCover(false);
+        }
     };
 
     // Object Storageに画像をアップロード
@@ -195,50 +217,20 @@ const EditProfilePage = () => {
             return;
         }
 
+        // data URLをチェック
+        if (avatar.startsWith('data:')) {
+            alert('画像がまだアップロード中です。しばらくお待ちください。');
+            return;
+        }
+
         setIsLoading(true);
         try {
-            let finalAvatarUrl = avatar;
-            let finalCoverUrl = coverImage;
-
-            // アバター画像をアップロード
-            if (avatarFile) {
-                setUploadingAvatar(true);
-                try {
-                    finalAvatarUrl = await uploadImageToStorage(avatarFile, 'public');
-                    console.log('✅ Avatar uploaded:', finalAvatarUrl);
-                } catch (error) {
-                    console.error('Avatar upload failed:', error);
-                    alert('アバター画像のアップロードに失敗しました');
-                    setIsLoading(false);
-                    setUploadingAvatar(false);
-                    return;
-                } finally {
-                    setUploadingAvatar(false);
-                }
-            }
-
-            // カバー画像をアップロード
-            if (coverFile) {
-                setUploadingCover(true);
-                try {
-                    finalCoverUrl = await uploadImageToStorage(coverFile, 'public');
-                    console.log('✅ Cover uploaded:', finalCoverUrl);
-                } catch (error) {
-                    console.error('Cover upload failed:', error);
-                    alert('カバー画像のアップロードに失敗しました');
-                    setIsLoading(false);
-                    setUploadingCover(false);
-                    return;
-                } finally {
-                    setUploadingCover(false);
-                }
-            }
-
             // Firebase Authのプロフィールを更新
+            // avatarとcoverImageはすでにObject StorageのURLになっている
             if (auth.currentUser) {
                 await updateProfile(auth.currentUser, {
                     displayName: formData.name,
-                    photoURL: finalAvatarUrl
+                    photoURL: avatar
                 });
                 console.log('✅ Firebase Auth profile updated');
             }
@@ -259,14 +251,15 @@ const EditProfilePage = () => {
                 allowMessages: formData.allowMessages,
                 showOnlineStatus: formData.showOnlineStatus,
                 allowTagging: formData.allowTagging,
-                photoURL: finalAvatarUrl,
-                avatar: finalAvatarUrl,
-                coverImage: finalCoverUrl,
+                photoURL: avatar,
+                avatar: avatar,
+                coverImage: coverImage,
                 subscriptionPlans: subscriptionPlans,
                 updatedAt: serverTimestamp()
             }, { merge: true });
             
             console.log('✅ Firestore user document updated');
+            console.log('📸 Avatar URL saved:', avatar);
             
             setShowSuccess(true);
             setTimeout(() => {
