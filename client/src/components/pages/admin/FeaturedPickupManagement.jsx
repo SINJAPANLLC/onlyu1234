@@ -80,6 +80,13 @@ export default function FeaturedPickupManagement() {
     totalViews: 0
   });
 
+  // モーダルを開いたときに自動的に投稿を読み込む
+  useEffect(() => {
+    if (showAddModal) {
+      handleSearchPosts();
+    }
+  }, [showAddModal]);
+
   // Firestoreからfeatured pickupsをリアルタイム取得
   useEffect(() => {
     const pickupsQuery = query(
@@ -155,11 +162,6 @@ export default function FeaturedPickupManagement() {
 
   // 投稿を検索
   const handleSearchPosts = async () => {
-    if (!searchTerm.trim()) {
-      setPosts([]);
-      return;
-    }
-
     setLoadingPosts(true);
     try {
       const postsQuery = query(collection(db, 'posts'), orderBy('createdAt', 'desc'));
@@ -170,19 +172,34 @@ export default function FeaturedPickupManagement() {
           id: doc.id,
           ...doc.data()
         }))
-        .filter(post => 
-          post.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          post.creatorName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          post.userName?.toLowerCase().includes(searchTerm.toLowerCase())
-        )
+        .filter(post => {
+          // 検索語句が空の場合は全ての投稿を表示
+          if (!searchTerm.trim()) {
+            return true;
+          }
+          // 検索語句がある場合はフィルタリング
+          return (
+            post.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            post.creatorName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            post.userName?.toLowerCase().includes(searchTerm.toLowerCase())
+          );
+        })
         .slice(0, 20);
 
       setPosts(postsData);
+      
+      if (postsData.length === 0) {
+        toast({
+          title: '投稿が見つかりません',
+          description: 'Firestoreに投稿データがありません。先に投稿を作成してください。',
+          variant: 'destructive'
+        });
+      }
     } catch (error) {
       console.error('Error searching posts:', error);
       toast({
         title: 'エラー',
-        description: '投稿の検索に失敗しました',
+        description: '投稿の検索に失敗しました: ' + error.message,
         variant: 'destructive'
       });
     } finally {
