@@ -494,18 +494,41 @@ export default function FeaturedPickupManagement() {
                           }`}
                           data-testid={`post-option-${post.id}`}
                         >
-                          <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gray-200">
-                            {post.thumbnailUrl || post.imageUrl ? (
-                              <img
-                                src={post.thumbnailUrl || post.imageUrl}
-                                alt={post.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <Star className="w-6 h-6 text-gray-400" />
-                              </div>
-                            )}
+                          <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gray-200 relative">
+                            {(() => {
+                              const firstFile = post.files && post.files[0];
+                              const isVideo = firstFile?.type?.includes('video') || firstFile?.resourceType === 'video';
+                              
+                              if (isVideo && firstFile?.url) {
+                                const proxyUrl = firstFile.url.includes('replit-objstore')
+                                  ? `/api/proxy/public/${firstFile.url.split('/public/')[1]}`
+                                  : firstFile.url;
+                                
+                                return (
+                                  <video
+                                    src={proxyUrl}
+                                    className="w-full h-full object-cover"
+                                    muted
+                                    playsInline
+                                    preload="metadata"
+                                  />
+                                );
+                              } else if (post.thumbnailUrl || post.imageUrl) {
+                                return (
+                                  <img
+                                    src={post.thumbnailUrl || post.imageUrl}
+                                    alt={post.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                );
+                              } else {
+                                return (
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <Star className="w-6 h-6 text-gray-400" />
+                                  </div>
+                                );
+                              }
+                            })()}
                           </div>
                           <div className="flex-1 min-w-0">
                             <h4 className="font-semibold text-gray-900 truncate">
