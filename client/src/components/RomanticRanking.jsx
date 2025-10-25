@@ -123,6 +123,24 @@ const Ranking = () => {
         });
     };
 
+    // 新しさボーナスを計算する関数
+    const calculateFreshnessBonus = (timestamp) => {
+        if (!timestamp) return 0;
+        
+        const now = new Date();
+        const postDate = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        const diffInHours = (now - postDate) / (1000 * 60 * 60);
+        
+        // 24時間以内: +100ポイント
+        if (diffInHours < 24) return 100;
+        // 3日以内: +50ポイント
+        if (diffInHours < 72) return 50;
+        // 7日以内: +20ポイント
+        if (diffInHours < 168) return 20;
+        // それ以降: ボーナスなし
+        return 0;
+    };
+
     // Firestoreから人気投稿を取得
     useEffect(() => {
         const fetchRankingPosts = async () => {
@@ -143,6 +161,9 @@ const Ranking = () => {
                 querySnapshot.forEach((doc) => {
                     const data = doc.data();
                     
+                    // 新しさボーナスを計算
+                    const freshnessBonus = calculateFreshnessBonus(data.createdAt);
+                    
                     // 投稿データを整形
                     fetchedPosts.push({
                         id: doc.id,
@@ -158,13 +179,22 @@ const Ranking = () => {
                         },
                         isNew: calculateIsNew(data.createdAt),
                         postedDate: calculateTimeAgo(data.createdAt),
-                        // ランキング用スコア（likes + bookmarks）
-                        score: (data.likes || 0) + (data.bookmarks || 0)
+                        // ランキング用スコア（likes + bookmarks + 新しさボーナス）
+                        score: (data.likes || 0) + (data.bookmarks || 0) + freshnessBonus
                     });
                 });
                 
-                // スコア順（likes + bookmarks）でソート
+                // スコア順（likes + bookmarks + 新しさボーナス）でソート
                 const sortedPosts = fetchedPosts.sort((a, b) => b.score - a.score);
+                
+                // デバッグ: トップ6件のスコア情報をログ出力
+                console.log('📊 Top 6 posts by score:', sortedPosts.slice(0, 6).map(p => ({
+                    title: p.title,
+                    score: p.score,
+                    likes: p.likes,
+                    bookmarks: p.bookmarks,
+                    postedDate: p.postedDate
+                })));
                 
                 // 上位6件のみ表示
                 const topPosts = sortedPosts.slice(0, 6);
