@@ -131,11 +131,12 @@ const Ranking = () => {
         if (url.startsWith('/api/proxy/')) return url;
         
         // Google Cloud Storage URLをプロキシURLに変換
+        // 例: https://storage.googleapis.com/BUCKET_NAME/public/file.mp4
         if (url.includes('storage.googleapis.com')) {
-            const match = url.match(/\/([^/]+)\/(.*)/);
-            if (match && match[2]) {
-                const folder = match[2].startsWith('.private/') ? '.private' : 'public';
-                const fileName = match[2].replace(/^(\.private\/|public\/)/, '');
+            const match = url.match(/\/(public|\.private)\/([^?]+)/);
+            if (match) {
+                const folder = match[1];  // 'public' または '.private'
+                const fileName = match[2]; // ファイル名
                 return `/api/proxy/${folder}/${fileName}`;
             }
         }
