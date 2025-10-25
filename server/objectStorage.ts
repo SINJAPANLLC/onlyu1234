@@ -167,6 +167,20 @@ export class ObjectStorageService {
     });
   }
 
+  // Make a file publicly accessible
+  async makeFilePublic(bucketName: string, objectPath: string): Promise<void> {
+    try {
+      const bucket = objectStorageClient.bucket(bucketName);
+      const file = bucket.file(objectPath);
+      
+      // Set public read ACL
+      await file.makePublic();
+    } catch (error) {
+      console.error('Error making file public:', error);
+      throw error;
+    }
+  }
+
   // Gets the object entity file from the object path
   async getObjectEntityFile(objectPath: string): Promise<File> {
     if (!objectPath.startsWith("/objects/")) {
