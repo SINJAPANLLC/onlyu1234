@@ -27,6 +27,7 @@ const CreatePostPage = () => {
     const [loading, setLoading] = useState(true);
 
     // Form state
+    const [title, setTitle] = useState('');
     const [explanation, setExplanation] = useState('');
     const [genres, setGenres] = useState(['', '', '']);
     const [tags, setTags] = useState('');
@@ -327,6 +328,7 @@ const CreatePostPage = () => {
                 userName: currentUser.displayName || 'Anonymous',
                 userEmail: currentUser.email,
                 userAvatar: currentUser.photoURL || null,
+                title: title.trim() || '無題', // タイトルが空の場合は「無題」
                 explanation: explanation.trim(),
                 genres: selectedGenres,
                 tags: tags.trim(),
@@ -611,6 +613,20 @@ const CreatePostPage = () => {
                     </div>
                 )}
             </div>
+
+            {/* Title */}
+            <label htmlFor="title" className="block font-semibold mb-1">
+                タイトル
+            </label>
+            <input
+                type="text"
+                id="title"
+                placeholder="タイトルを入力してください"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full rounded border border-gray-300 p-2 mb-4 placeholder-gray-400"
+                data-testid="input-title"
+            />
 
             {/* Explanation */}
             <label htmlFor="explanation" className="block font-semibold mb-1">
