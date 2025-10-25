@@ -123,32 +123,106 @@ const Ranking = () => {
         });
     };
 
-    // サンプルデータを設定
+    // Firestoreから人気投稿を取得
     useEffect(() => {
-        setLoadingPosts(true);
-        
-        // サンプル投稿データ1つ
-        const samplePosts = [
-            {
-                id: 'sample_1',
-                title: 'サンプル動画',
-                likes: 245,
-                bookmarks: 89,
-                duration: '05:32',
-                thumbnail: '/genre-1.png',
-                user: {
-                    id: '1',
-                    name: '美咲ちゃん',
-                    avatar: '/genre-1.png'
-                },
-                isNew: true,
-                postedDate: '3日前',
-                score: 334
+        const fetchRankingPosts = async () => {
+            setLoadingPosts(true);
+            try {
+                const postsRef = collection(db, 'posts');
+                
+                // 最新の投稿を50件取得（createdAtで降順）
+                const q = query(
+                    postsRef,
+                    orderBy('createdAt', 'desc'),
+                    limit(50)
+                );
+                
+                const querySnapshot = await getDocs(q);
+                
+                const fetchedPosts = [];
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    
+                    // 投稿データを整形
+                    fetchedPosts.push({
+                        id: doc.id,
+                        title: data.title || 'タイトルなし',
+                        likes: data.likes || 0,
+                        bookmarks: data.bookmarks || 0,
+                        duration: data.duration || '00:00',
+                        thumbnail: data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null,
+                        user: {
+                            id: data.userId,
+                            name: data.userName || '匿名',
+                            avatar: data.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop&crop=face'
+                        },
+                        isNew: calculateIsNew(data.createdAt),
+                        postedDate: calculateTimeAgo(data.createdAt),
+                        // ランキング用スコア（likes + bookmarks）
+                        score: (data.likes || 0) + (data.bookmarks || 0)
+                    });
+                });
+                
+                // スコア順（likes + bookmarks）でソート
+                const sortedPosts = fetchedPosts.sort((a, b) => b.score - a.score);
+                
+                // 上位6件のみ表示
+                const topPosts = sortedPosts.slice(0, 6);
+                
+                // データがない場合はサンプルデータを1つ表示
+                if (topPosts.length === 0) {
+                    const samplePosts = [
+                        {
+                            id: 'sample_1',
+                            title: 'サンプル動画',
+                            likes: 245,
+                            bookmarks: 89,
+                            duration: '05:32',
+                            thumbnail: '/genre-1.png',
+                            user: {
+                                id: '1',
+                                name: '美咲ちゃん',
+                                avatar: '/genre-1.png'
+                            },
+                            isNew: true,
+                            postedDate: '3日前',
+                            score: 334
+                        }
+                    ];
+                    setPosts(samplePosts);
+                    console.log('✅ Showing 1 sample post (no Firestore data)');
+                } else {
+                    console.log(`✅ Fetched ${topPosts.length} ranking posts`);
+                    setPosts(topPosts);
+                }
+            } catch (error) {
+                console.error('Error fetching ranking posts:', error);
+                // エラーの場合もサンプルデータを表示
+                const samplePosts = [
+                    {
+                        id: 'sample_1',
+                        title: 'サンプル動画',
+                        likes: 245,
+                        bookmarks: 89,
+                        duration: '05:32',
+                        thumbnail: '/genre-1.png',
+                        user: {
+                            id: '1',
+                            name: '美咲ちゃん',
+                            avatar: '/genre-1.png'
+                        },
+                        isNew: true,
+                        postedDate: '3日前',
+                        score: 334
+                    }
+                ];
+                setPosts(samplePosts);
+            } finally {
+                setLoadingPosts(false);
             }
-        ];
-        
-        setPosts(samplePosts);
-        setLoadingPosts(false);
+        };
+
+        fetchRankingPosts();
     }, []);
 
     // 時間経過を計算する関数
