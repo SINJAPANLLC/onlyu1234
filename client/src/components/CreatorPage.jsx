@@ -101,11 +101,14 @@ const CreatorPage = () => {
                                     </motion.div>
 
                                     {/* アバターと認証マーク */}
-                                    <div className="relative flex-shrink-0">
+                                    <div 
+                                        className="relative flex-shrink-0 cursor-pointer"
+                                        onClick={() => navigate(`/creator-profile/${creator.id}`)}
+                                    >
                                         <img
                                             src={avatarUrl}
                                             alt={creator.name}
-                                            className="w-11 h-11 rounded-full object-cover"
+                                            className="w-11 h-11 rounded-full object-cover hover:opacity-80 transition-opacity"
                                         />
                                         {creator.isVerified && (
                                             <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-white">
@@ -116,7 +119,10 @@ const CreatorPage = () => {
 
                                     {/* クリエイター情報 */}
                                     <div className="flex-1 min-w-0">
-                                        <h3 className="font-medium text-gray-800 text-sm truncate mb-0.5 leading-tight">
+                                        <h3 
+                                            className="font-medium text-gray-800 text-sm truncate mb-0.5 leading-tight cursor-pointer hover:text-pink-600 transition-colors"
+                                            onClick={() => navigate(`/creator-profile/${creator.id}`)}
+                                        >
                                             {creator.name}
                                         </h3>
 
