@@ -5,6 +5,8 @@ import { ArrowLeft, Search, Video, Image as ImageIcon, Heart, Bookmark, Sparkles
 import BottomNavigationWithCreator from '../BottomNavigationWithCreator';
 import { useUserInteractions } from '../../hooks/useUserInteractions';
 import { useUserStats } from '../../context/UserStatsContext';
+import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
+import { db } from '../../firebase';
 
 export const genreData = [
     { name: '運営Pik UP', count: '410,177 posts', color: 'from-pink-500 to-purple-600' },
@@ -26,6 +28,8 @@ const GenrePage = () => {
     const [activeGenre, setActiveGenre] = useState(genreName ? decodeURIComponent(genreName) : '運営Pik UP');
     const [localLikedPosts, setLocalLikedPosts] = useState(new Set());
     const [localSavedPosts, setLocalSavedPosts] = useState(new Set());
+    const [posts, setPosts] = useState([]);
+    const [loadingPosts, setLoadingPosts] = useState(true);
     
     // ジャンル名を取得する関数
     const getGenreDisplayName = () => {
@@ -105,6 +109,79 @@ const GenrePage = () => {
         }
     }, [genreName]);
 
+    // Firestoreから投稿を取得
+    useEffect(() => {
+        const fetchPosts = async () => {
+            if (!activeGenre) return;
+            
+            setLoadingPosts(true);
+            try {
+                const postsRef = collection(db, 'posts');
+                
+                // tagsフィールドがactiveGenreを含む投稿を検索
+                // Firestoreの配列クエリ: array-contains
+                const q = query(
+                    postsRef,
+                    where('tags', 'array-contains', activeGenre),
+                    orderBy('createdAt', 'desc'),
+                    limit(50)
+                );
+                
+                const querySnapshot = await getDocs(q);
+                
+                const fetchedPosts = [];
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    
+                    // 投稿データを整形
+                    fetchedPosts.push({
+                        id: doc.id,
+                        title: data.title || 'タイトルなし',
+                        likes: data.likes || 0,
+                        bookmarks: data.bookmarks || 0,
+                        type: data.files && data.files.length > 0 ? data.files[0].resourceType : 'image',
+                        thumbnail: data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null,
+                        user: {
+                            id: data.userId,
+                            name: data.userName || '匿名',
+                            avatar: data.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop&crop=face'
+                        },
+                        author: data.userName || '匿名',
+                        timeAgo: calculateTimeAgo(data.createdAt)
+                    });
+                });
+                
+                console.log(`✅ Fetched ${fetchedPosts.length} posts for genre: ${activeGenre}`);
+                setPosts(fetchedPosts);
+            } catch (error) {
+                console.error('Error fetching posts by tag:', error);
+                setPosts([]);
+            } finally {
+                setLoadingPosts(false);
+            }
+        };
+
+        fetchPosts();
+    }, [activeGenre]);
+
+    // 時間経過を計算する関数
+    const calculateTimeAgo = (timestamp) => {
+        if (!timestamp) return '不明';
+        
+        const now = new Date();
+        const postDate = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        const diffInMs = now - postDate;
+        const diffInMinutes = Math.floor(diffInMs / 60000);
+        const diffInHours = Math.floor(diffInMs / 3600000);
+        const diffInDays = Math.floor(diffInMs / 86400000);
+
+        if (diffInMinutes < 1) return 'たった今';
+        if (diffInMinutes < 60) return `${diffInMinutes}分前`;
+        if (diffInHours < 24) return `${diffInHours}時間前`;
+        if (diffInDays < 7) return `${diffInDays}日前`;
+        return postDate.toLocaleDateString('ja-JP');
+    };
+
     const handleNavigation = (path) => {
         if (path === 'home') navigate('/');
         else if (path === 'feed') navigate('/feed');
@@ -114,71 +191,7 @@ const GenrePage = () => {
         else navigate('/');
     };
 
-    // Sample posts data - replace with your actual data
-    const posts = [
-        {
-            id: 1,
-            title: '😘 反響殺到すぎて－ 限定投稿 23時59分まで...',
-            author: '姫木(ナン)/TOKYO',
-            likes: 820,
-            bookmarks: 788,
-            timeAgo: '1 day ago',
-            type: 'video',
-            thumbnail: '/sample-1.png',
-            user: {
-                id: 'creator_1',
-                name: '姫木(ナン)/TOKYO',
-                avatar: 'https://images.unsplash.com/photo-1494790108755-2616c933448c?w=150&h=150&fit=crop&crop=face'
-            }
-        },
-        {
-            id: 2,
-            title: '【プレゼント企画あり】Gカップグラビア...',
-            author: 'じじのハメ撮り...',
-            likes: 660,
-            bookmarks: 633,
-            timeAgo: '1 day ago',
-            type: 'video',
-            thumbnail: '/sample-2.png',
-            user: {
-                id: 'creator_2',
-                name: 'じじのハメ撮り...',
-                avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face'
-            }
-        },
-        {
-            id: 3,
-            title: '【限定公開】スレンダー美女との激しいハメ撮り動画',
-            author: '人気クリエイター A',
-            likes: 542,
-            bookmarks: 498,
-            timeAgo: '2 days ago',
-            type: 'video',
-            thumbnail: '/sample-3.jpg',
-            user: {
-                id: 'creator_3',
-                name: '人気クリエイター A',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face'
-            }
-        },
-        {
-            id: 4,
-            title: '【新作】Fカップ美女との濃厚プレイ映像',
-            author: '人気クリエイター B',
-            likes: 423,
-            bookmarks: 387,
-            timeAgo: '3 days ago',
-            type: 'video',
-            thumbnail: '/sample-1.png',
-            user: {
-                id: 'creator_4',
-                name: '人気クリエイター B',
-                avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&h=150&fit=crop&crop=face'
-            }
-        }
-    ];
-
-    // 投稿を人気順でソート
+    // 投稿を人気順でソート（likes + bookmarks）
     const sortedPosts = [...posts].sort((a, b) => (b.likes + b.bookmarks) - (a.likes + a.bookmarks));
 
     return (
@@ -234,7 +247,22 @@ const GenrePage = () => {
 
 
                     {/* Posts Grid */}
-                    {sortedPosts.length === 0 ? (
+                    {loadingPosts ? (
+                        <motion.div 
+                            className="text-center py-12"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                        >
+                            <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                className="inline-block"
+                            >
+                                <Sparkles className="text-pink-500" size={48} strokeWidth={2} />
+                            </motion.div>
+                            <p className="mt-4 text-gray-600 font-medium">読み込み中...</p>
+                        </motion.div>
+                    ) : sortedPosts.length === 0 ? (
                         <motion.div 
                             className="text-center py-12"
                             initial={{ opacity: 0, scale: 0.9 }}
