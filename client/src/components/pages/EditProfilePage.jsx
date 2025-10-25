@@ -120,52 +120,26 @@ const EditProfilePage = () => {
         const file = e.target.files[0];
         if (!file) return;
 
-        // プレビュー表示用（ローカル）
+        // プレビュー表示用（ローカル）- data URLで表示
         const reader = new FileReader();
         reader.onload = (e) => {
-            setAvatar(e.target.result);
+            setAvatar(e.target.result); // data URLのまま表示
+            setAvatarFile(file); // ファイルを保存しておく
         };
         reader.readAsDataURL(file);
-        
-        // 即座にObject Storageにアップロード
-        setUploadingAvatar(true);
-        try {
-            const uploadedUrl = await uploadImageToStorage(file, 'public');
-            setAvatar(uploadedUrl);
-            setAvatarFile(null); // ファイルは不要（すでにアップロード済み）
-            console.log('✅ Avatar uploaded immediately:', uploadedUrl);
-        } catch (error) {
-            console.error('Avatar upload failed:', error);
-            alert('アバター画像のアップロードに失敗しました');
-        } finally {
-            setUploadingAvatar(false);
-        }
     };
 
     const handleCoverUpload = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        // プレビュー表示用（ローカル）
+        // プレビュー表示用（ローカル）- data URLで表示
         const reader = new FileReader();
         reader.onload = (e) => {
-            setCoverImage(e.target.result);
+            setCoverImage(e.target.result); // data URLのまま表示
+            setCoverFile(file); // ファイルを保存しておく
         };
         reader.readAsDataURL(file);
-        
-        // 即座にObject Storageにアップロード
-        setUploadingCover(true);
-        try {
-            const uploadedUrl = await uploadImageToStorage(file, 'public');
-            setCoverImage(uploadedUrl);
-            setCoverFile(null); // ファイルは不要（すでにアップロード済み）
-            console.log('✅ Cover uploaded immediately:', uploadedUrl);
-        } catch (error) {
-            console.error('Cover upload failed:', error);
-            alert('カバー画像のアップロードに失敗しました');
-        } finally {
-            setUploadingCover(false);
-        }
     };
 
     // Object Storageに画像をアップロード
@@ -223,20 +197,50 @@ const EditProfilePage = () => {
             return;
         }
 
-        // data URLをチェック
-        if (avatar.startsWith('data:')) {
-            alert('画像がまだアップロード中です。しばらくお待ちください。');
-            return;
-        }
-
         setIsLoading(true);
         try {
+            let finalAvatarUrl = avatar;
+            let finalCoverUrl = coverImage;
+
+            // アバター画像をアップロード（data URLの場合）
+            if (avatarFile) {
+                setUploadingAvatar(true);
+                try {
+                    finalAvatarUrl = await uploadImageToStorage(avatarFile, 'public');
+                    console.log('✅ Avatar uploaded:', finalAvatarUrl);
+                } catch (error) {
+                    console.error('Avatar upload failed:', error);
+                    alert('アバター画像のアップロードに失敗しました');
+                    setIsLoading(false);
+                    setUploadingAvatar(false);
+                    return;
+                } finally {
+                    setUploadingAvatar(false);
+                }
+            }
+
+            // カバー画像をアップロード（data URLの場合）
+            if (coverFile) {
+                setUploadingCover(true);
+                try {
+                    finalCoverUrl = await uploadImageToStorage(coverFile, 'public');
+                    console.log('✅ Cover uploaded:', finalCoverUrl);
+                } catch (error) {
+                    console.error('Cover upload failed:', error);
+                    alert('カバー画像のアップロードに失敗しました');
+                    setIsLoading(false);
+                    setUploadingCover(false);
+                    return;
+                } finally {
+                    setUploadingCover(false);
+                }
+            }
+
             // Firebase Authのプロフィールを更新
-            // avatarとcoverImageはすでにObject StorageのURLになっている
             if (auth.currentUser) {
                 await updateProfile(auth.currentUser, {
                     displayName: formData.name,
-                    photoURL: avatar
+                    photoURL: finalAvatarUrl
                 });
                 console.log('✅ Firebase Auth profile updated');
             }
@@ -257,15 +261,15 @@ const EditProfilePage = () => {
                 allowMessages: formData.allowMessages,
                 showOnlineStatus: formData.showOnlineStatus,
                 allowTagging: formData.allowTagging,
-                photoURL: avatar,
-                avatar: avatar,
-                coverImage: coverImage,
+                photoURL: finalAvatarUrl,
+                avatar: finalAvatarUrl,
+                coverImage: finalCoverUrl,
                 subscriptionPlans: subscriptionPlans,
                 updatedAt: serverTimestamp()
             }, { merge: true });
             
             console.log('✅ Firestore user document updated');
-            console.log('📸 Avatar URL saved:', avatar);
+            console.log('📸 Avatar URL saved:', finalAvatarUrl);
             
             setShowSuccess(true);
             setTimeout(() => {
@@ -398,9 +402,7 @@ const EditProfilePage = () => {
                     <div className="flex items-center space-x-4 mb-6">
                         <div className="relative">
                             <img
-                                src={avatar.includes('data:') || avatar.includes('http') 
-                                    ? avatar 
-                                    : `/api/proxy/public/${avatar.split('/').pop()}`}
+                                src={avatar}
                                 alt="Avatar"
                                 className="w-20 h-20 rounded-full object-cover border-2 border-pink-200 shadow-md"
                                 data-testid="img-avatar-preview"
@@ -426,9 +428,7 @@ const EditProfilePage = () => {
                         <h3 className="font-bold text-pink-900">カバー画像</h3>
                         <div className="relative">
                             <img
-                                src={coverImage.includes('data:') || coverImage.includes('http') 
-                                    ? coverImage 
-                                    : `/api/proxy/public/${coverImage.split('/').pop()}`}
+                                src={coverImage}
                                 alt="Cover"
                                 className="w-full h-32 object-cover rounded-lg border-2 border-pink-100"
                                 data-testid="img-cover-preview"
