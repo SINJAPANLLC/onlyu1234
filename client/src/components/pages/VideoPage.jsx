@@ -515,11 +515,20 @@ const VideoPage = () => {
                                 className={`w-full h-full ${isVerticalVideo ? 'object-cover' : 'object-contain'}`}
                                 loop
                                 playsInline
+                                autoPlay
                                 muted={isMuted}
                                 preload="auto"
                                 onLoadedMetadata={(e) => {
                                     const video = e.target;
                                     setIsVerticalVideo(video.videoHeight > video.videoWidth);
+                                }}
+                                onLoadedData={(e) => {
+                                    const video = e.target;
+                                    video.play().then(() => {
+                                        setIsVideoPlaying(true);
+                                    }).catch(err => {
+                                        console.log('Autoplay prevented:', err);
+                                    });
                                 }}
                                 onClick={toggleVideoPlayback}
                                 data-testid="video-player"
