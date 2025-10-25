@@ -16,7 +16,7 @@ import {
   X
 } from 'lucide-react';
 import { db } from '../../../firebase';
-import { collection, onSnapshot, query, orderBy, doc, updateDoc, deleteDoc, serverTimestamp, getDocs, getDoc, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '../../../hooks/use-toast';
 import { 
   AdminPageContainer, 
@@ -73,7 +73,6 @@ const PostManagement = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isUpdatingAvatars, setIsUpdatingAvatars] = useState(false);
 
   const statusOptions = [
     { value: 'all', label: 'すべて' },
@@ -246,95 +245,6 @@ const PostManagement = () => {
     }
   };
 
-  // 既存投稿のuserAvatarを一括更新
-  const handleUpdatePostAvatars = async () => {
-    if (!confirm('すべての投稿のアバター画像を現在のユーザープロフィール画像で更新しますか？')) {
-      return;
-    }
-
-    setIsUpdatingAvatars(true);
-    try {
-      const postsQuery = query(collection(db, 'posts'));
-      const postsSnapshot = await getDocs(postsQuery);
-      
-      let updatedCount = 0;
-      let failedCount = 0;
-
-      // バッチ処理（Firestoreは1バッチ500件まで）
-      const batchSize = 500;
-      let currentBatch = writeBatch(db);
-      let operationsInBatch = 0;
-
-      for (const postDoc of postsSnapshot.docs) {
-        const postData = postDoc.data();
-        const userId = postData.userId;
-
-        if (!userId) {
-          console.log(`⚠️ Post ${postDoc.id} has no userId, skipping`);
-          continue;
-        }
-
-        try {
-          // Firestoreからユーザー情報を取得
-          const userRef = doc(db, 'users', userId);
-          const userSnap = await getDoc(userRef);
-
-          if (userSnap.exists()) {
-            const userData = userSnap.data();
-            const newAvatar = userData.photoURL || userData.avatar || null;
-            const newName = userData.displayName || userData.username || postData.userName;
-
-            // 投稿のuserAvatarとuserNameを更新
-            currentBatch.update(doc(db, 'posts', postDoc.id), {
-              userAvatar: newAvatar,
-              userName: newName,
-              updatedAt: serverTimestamp()
-            });
-
-            operationsInBatch++;
-            updatedCount++;
-
-            // バッチサイズに達したらコミット
-            if (operationsInBatch >= batchSize) {
-              await currentBatch.commit();
-              console.log(`✅ Batch committed: ${operationsInBatch} posts updated`);
-              currentBatch = writeBatch(db);
-              operationsInBatch = 0;
-            }
-          } else {
-            console.log(`⚠️ User ${userId} not found for post ${postDoc.id}`);
-            failedCount++;
-          }
-        } catch (error) {
-          console.error(`❌ Error updating post ${postDoc.id}:`, error);
-          failedCount++;
-        }
-      }
-
-      // 残りのバッチをコミット
-      if (operationsInBatch > 0) {
-        await currentBatch.commit();
-        console.log(`✅ Final batch committed: ${operationsInBatch} posts updated`);
-      }
-
-      toast({
-        title: '完了',
-        description: `${updatedCount}件の投稿を更新しました${failedCount > 0 ? ` (失敗: ${failedCount}件)` : ''}`,
-      });
-
-      console.log(`✅ Avatar update complete: ${updatedCount} updated, ${failedCount} failed`);
-    } catch (error) {
-      console.error('Error updating post avatars:', error);
-      toast({
-        title: 'エラー',
-        description: 'アバター更新に失敗しました',
-        variant: 'destructive'
-      });
-    } finally {
-      setIsUpdatingAvatars(false);
-    }
-  };
-
   const openDeleteModal = (post) => {
     setSelectedPost(post);
     setDeleteModalOpen(true);
@@ -363,18 +273,6 @@ const PostManagement = () => {
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span className="font-medium">更新</span>
-            </motion.button>
-            
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleUpdatePostAvatars}
-              disabled={isUpdatingAvatars}
-              className="flex items-center space-x-2 px-4 py-2 bg-purple-500 border border-purple-600 rounded-xl text-white hover:bg-purple-600 transition-colors shadow-sm"
-              data-testid="button-update-avatars"
-            >
-              <RefreshCw className={`w-4 h-4 ${isUpdatingAvatars ? 'animate-spin' : ''}`} />
-              <span className="font-medium">アバター更新</span>
             </motion.button>
             
             <motion.button

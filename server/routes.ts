@@ -1235,35 +1235,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const url = new URL(uploadUrl);
       const pathParts = url.pathname.split('/');
       const fileName = pathParts[pathParts.length - 1];
-      
-      // Extract bucket name from upload URL
-      // URL format: https://storage.googleapis.com/upload/storage/v1/b/{bucket}/o?...
-      const bucketMatch = uploadUrl.match(/\/b\/([^\/]+)\//);
-      const bucketName = bucketMatch ? bucketMatch[1] : '';
-      
-      // Make the file publicly accessible if it's in the public folder
-      if (folder === 'public' && bucketName) {
-        try {
-          const { Storage } = await import('@google-cloud/storage');
-          const storage = new Storage();
-          const bucket = storage.bucket(bucketName);
-          const file = bucket.file(`public/${fileName}`);
-          
-          // Set public read ACL
-          await file.makePublic();
-        } catch (error) {
-          console.error('Failed to make file public:', error);
-          // Continue anyway, return the URL
-        }
-      }
-      
-      // Generate direct GCS public URL
-      const publicUrl = folder === 'public' && bucketName
-        ? `https://storage.googleapis.com/${bucketName}/public/${fileName}`
-        : `/objects/${fileName}`;
+
+      // Return the normalized object path
+      const normalizedPath = `/objects/${fileName}`;
 
       res.json({ 
-        url: publicUrl,
+        url: normalizedPath,
         fileName: req.file.originalname,
         size: req.file.size,
         type: req.file.mimetype

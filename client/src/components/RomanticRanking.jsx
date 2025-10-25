@@ -189,8 +189,8 @@ const Ranking = () => {
                     const originalThumbnail = data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null;
                     const proxyThumbnail = convertToProxyUrl(originalThumbnail);
                     
-                    // 投稿データを整形（投稿データに保存されているユーザー情報を使用）
-                    const postItem = {
+                    // 投稿データを整形
+                    fetchedPosts.push({
                         id: doc.id,
                         title: data.title || 'タイトルなし',
                         likes: data.likes || 0,
@@ -206,14 +206,7 @@ const Ranking = () => {
                         postedDate: calculateTimeAgo(data.createdAt),
                         // ランキング用スコア（likes + bookmarks + 新しさボーナス）
                         score: (data.likes || 0) + (data.bookmarks || 0) + freshnessBonus
-                    };
-                    
-                    // Debug: Check userAvatar value
-                    if (fetchedPosts.length < 3) {
-                        console.log(`📸 Post ${doc.id} userAvatar:`, data.userAvatar);
-                    }
-                    
-                    fetchedPosts.push(postItem);
+                    });
                 });
                 
                 // スコア順（likes + bookmarks + 新しさボーナス）でソート

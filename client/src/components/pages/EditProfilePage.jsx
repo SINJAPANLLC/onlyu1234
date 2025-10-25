@@ -26,9 +26,8 @@ import {
 } from 'lucide-react';
 import BottomNavigationWithCreator from '../BottomNavigationWithCreator';
 import { useAuth } from '../../context/AuthContext';
-import { db, auth } from '../../firebase';
+import { db } from '../../firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { updateProfile } from 'firebase/auth';
 
 const EditProfilePage = () => {
     const navigate = useNavigate();
@@ -59,10 +58,6 @@ const EditProfilePage = () => {
     const [subscriptionPlans, setSubscriptionPlans] = useState([]);
     const [showAddPlan, setShowAddPlan] = useState(false);
     const [editingPlan, setEditingPlan] = useState(null);
-    const [uploadingAvatar, setUploadingAvatar] = useState(false);
-    const [uploadingCover, setUploadingCover] = useState(false);
-    const [avatarFile, setAvatarFile] = useState(null);
-    const [coverFile, setCoverFile] = useState(null);
 
     // Firestoreからユーザーデータを取得
     useEffect(() => {
@@ -116,51 +111,26 @@ const EditProfilePage = () => {
         }
     };
 
-    const handleAvatarUpload = async (e) => {
+    const handleAvatarUpload = (e) => {
         const file = e.target.files[0];
-        if (!file) return;
-
-        // プレビュー表示用（ローカル）- data URLで表示
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            setAvatar(e.target.result); // data URLのまま表示
-            setAvatarFile(file); // ファイルを保存しておく
-        };
-        reader.readAsDataURL(file);
-    };
-
-    const handleCoverUpload = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        // プレビュー表示用（ローカル）- data URLで表示
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            setCoverImage(e.target.result); // data URLのまま表示
-            setCoverFile(file); // ファイルを保存しておく
-        };
-        reader.readAsDataURL(file);
-    };
-
-    // Object Storageに画像をアップロード
-    const uploadImageToStorage = async (file, folder = 'public') => {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('folder', folder);
-
-        const response = await fetch('/api/upload', {
-            method: 'POST',
-            body: formData
-        });
-
-        if (!response.ok) {
-            throw new Error('アップロードに失敗しました');
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setAvatar(e.target.result);
+            };
+            reader.readAsDataURL(file);
         }
+    };
 
-        const data = await response.json();
-        
-        // サーバーから返されたURLをそのまま使用（GCS公開URL）
-        return data.url;
+    const handleCoverUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setCoverImage(e.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
     };
 
     const validateForm = () => {
@@ -195,54 +165,9 @@ const EditProfilePage = () => {
 
         setIsLoading(true);
         try {
-            let finalAvatarUrl = avatar;
-            let finalCoverUrl = coverImage;
-
-            // アバター画像をアップロード（data URLの場合）
-            if (avatarFile) {
-                setUploadingAvatar(true);
-                try {
-                    finalAvatarUrl = await uploadImageToStorage(avatarFile, 'public');
-                    console.log('✅ Avatar uploaded:', finalAvatarUrl);
-                } catch (error) {
-                    console.error('Avatar upload failed:', error);
-                    alert('アバター画像のアップロードに失敗しました');
-                    setIsLoading(false);
-                    setUploadingAvatar(false);
-                    return;
-                } finally {
-                    setUploadingAvatar(false);
-                }
-            }
-
-            // カバー画像をアップロード（data URLの場合）
-            if (coverFile) {
-                setUploadingCover(true);
-                try {
-                    finalCoverUrl = await uploadImageToStorage(coverFile, 'public');
-                    console.log('✅ Cover uploaded:', finalCoverUrl);
-                } catch (error) {
-                    console.error('Cover upload failed:', error);
-                    alert('カバー画像のアップロードに失敗しました');
-                    setIsLoading(false);
-                    setUploadingCover(false);
-                    return;
-                } finally {
-                    setUploadingCover(false);
-                }
-            }
-
-            // Firebase Authのプロフィールを更新
-            if (auth.currentUser) {
-                await updateProfile(auth.currentUser, {
-                    displayName: formData.name,
-                    photoURL: finalAvatarUrl
-                });
-                console.log('✅ Firebase Auth profile updated');
-            }
-
-            // Firestoreのユーザードキュメントを更新
             const userDocRef = doc(db, 'users', currentUser.uid);
+            
+            // setDocとmerge: trueを使用して、ドキュメントが存在しない場合でも作成できるようにする
             await setDoc(userDocRef, {
                 displayName: formData.name,
                 name: formData.name,
@@ -257,15 +182,12 @@ const EditProfilePage = () => {
                 allowMessages: formData.allowMessages,
                 showOnlineStatus: formData.showOnlineStatus,
                 allowTagging: formData.allowTagging,
-                photoURL: finalAvatarUrl,
-                avatar: finalAvatarUrl,
-                coverImage: finalCoverUrl,
+                photoURL: avatar,
+                avatar: avatar,
+                coverImage: coverImage,
                 subscriptionPlans: subscriptionPlans,
                 updatedAt: serverTimestamp()
             }, { merge: true });
-            
-            console.log('✅ Firestore user document updated');
-            console.log('📸 Avatar URL saved:', finalAvatarUrl);
             
             setShowSuccess(true);
             setTimeout(() => {
