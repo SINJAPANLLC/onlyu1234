@@ -5,7 +5,7 @@ import { t } from 'i18next';
 import { useNavigate } from 'react-router-dom';
 import { useUserInteractions } from '../hooks/useUserInteractions';
 import { useUserStats } from '../context/UserStatsContext';
-import { collection, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
 
 const Ranking = () => {
@@ -179,9 +179,6 @@ const Ranking = () => {
                 const querySnapshot = await getDocs(q);
                 
                 const fetchedPosts = [];
-                const userDataPromises = [];
-                
-                // 投稿データとユーザーデータを並行取得
                 querySnapshot.forEach((doc) => {
                     const data = doc.data();
                     
@@ -192,61 +189,32 @@ const Ranking = () => {
                     const originalThumbnail = data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null;
                     const proxyThumbnail = convertToProxyUrl(originalThumbnail);
                     
-                    const userId = data.userId;
-                    
-                    // ユーザーデータを取得するPromiseを作成
-                    const userPromise = userId
-                        ? (async () => {
-                            try {
-                                const userRef = doc(db, 'users', userId);
-                                const userSnap = await getDoc(userRef);
-                                if (userSnap.exists()) {
-                                    const userData = userSnap.data();
-                                    return {
-                                        id: userId,
-                                        name: userData.displayName || userData.username || data.userName || '匿名',
-                                        avatar: userData.photoURL || userData.avatar || data.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop&crop=face'
-                                    };
-                                }
-                            } catch (error) {
-                                console.error('Error fetching user data:', userId, error);
-                            }
-                            return {
-                                id: userId,
-                                name: data.userName || '匿名',
-                                avatar: data.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop&crop=face'
-                            };
-                        })()
-                        : Promise.resolve({
-                            id: userId,
+                    // 投稿データを整形（投稿データに保存されているユーザー情報を使用）
+                    const postItem = {
+                        id: doc.id,
+                        title: data.title || 'タイトルなし',
+                        likes: data.likes || 0,
+                        bookmarks: data.bookmarks || 0,
+                        duration: data.duration || '00:00',
+                        thumbnail: proxyThumbnail,
+                        user: {
+                            id: data.userId,
                             name: data.userName || '匿名',
                             avatar: data.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop&crop=face'
-                        });
-                    
-                    userDataPromises.push({
-                        postData: {
-                            id: doc.id,
-                            title: data.title || 'タイトルなし',
-                            likes: data.likes || 0,
-                            bookmarks: data.bookmarks || 0,
-                            duration: data.duration || '00:00',
-                            thumbnail: proxyThumbnail,
-                            isNew: calculateIsNew(data.createdAt),
-                            postedDate: calculateTimeAgo(data.createdAt),
-                            score: (data.likes || 0) + (data.bookmarks || 0) + freshnessBonus
                         },
-                        userPromise
-                    });
+                        isNew: calculateIsNew(data.createdAt),
+                        postedDate: calculateTimeAgo(data.createdAt),
+                        // ランキング用スコア（likes + bookmarks + 新しさボーナス）
+                        score: (data.likes || 0) + (data.bookmarks || 0) + freshnessBonus
+                    };
+                    
+                    // Debug: Check userAvatar value
+                    if (fetchedPosts.length < 3) {
+                        console.log(`📸 Post ${doc.id} userAvatar:`, data.userAvatar);
+                    }
+                    
+                    fetchedPosts.push(postItem);
                 });
-                
-                // すべてのユーザーデータを取得
-                for (const item of userDataPromises) {
-                    const user = await item.userPromise;
-                    fetchedPosts.push({
-                        ...item.postData,
-                        user
-                    });
-                }
                 
                 // スコア順（likes + bookmarks + 新しさボーナス）でソート
                 const sortedPosts = fetchedPosts.sort((a, b) => b.score - a.score);

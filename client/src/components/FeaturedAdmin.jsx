@@ -110,26 +110,9 @@ const FeaturedAdminPage = () => {
                         
                         const postData = postSnap.data();
                         const timeAgo = calculateTimeAgo(postData.createdAt?.toDate() || new Date());
-                        
-                        // Fetch user data from users collection
-                        let userAvatar = postData.userAvatar || '/logo192.png';
-                        let userName = postData.userName || 'Anonymous';
                         const userId = postData.userId || postData.uid;
                         
-                        if (userId) {
-                            try {
-                                const userRef = doc(db, 'users', userId);
-                                const userSnap = await getDoc(userRef);
-                                if (userSnap.exists()) {
-                                    const userData = userSnap.data();
-                                    userAvatar = userData.photoURL || userData.avatar || userAvatar;
-                                    userName = userData.displayName || userData.username || userName;
-                                }
-                            } catch (userError) {
-                                console.error('Error fetching user data:', userId, userError);
-                            }
-                        }
-                        
+                        // Use post data directly (no need to fetch from users collection)
                         return {
                             id: postSnap.id,
                             userId: userId,
@@ -139,8 +122,8 @@ const FeaturedAdminPage = () => {
                             files: postData.files || [],
                             user: {
                                 id: userId,
-                                name: userName,
-                                avatar: userAvatar,
+                                name: postData.userName || 'Anonymous',
+                                avatar: postData.userAvatar || '/logo192.png',
                                 timeAgo: timeAgo,
                                 followers: postData.userFollowers || 0
                             },
