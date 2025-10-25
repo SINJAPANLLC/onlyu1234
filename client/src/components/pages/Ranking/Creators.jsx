@@ -83,6 +83,7 @@ const Creator = ({ activeTimeFilter }) => {
     };
 
     // Raw creator data by time period (unsorted)
+    // TODO: Replace with Firestore data from approved creators
     const creatorsDataRaw = {
         Daily: [
             {
@@ -396,8 +397,12 @@ const Creator = ({ activeTimeFilter }) => {
 
     // Sort creators by purchaseAmount (highest first) and add rank
     const sortedCreators = useMemo(() => {
-        const creators = [...(creatorsDataRaw[activeTimeFilter] || [])];
-        return creators.sort((a, b) => b.purchaseAmount - a.purchaseAmount);
+        // Return empty array until approved creators exist in Firestore
+        return [];
+        
+        // Original logic (commented out):
+        // const creators = [...(creatorsDataRaw[activeTimeFilter] || [])];
+        // return creators.sort((a, b) => b.purchaseAmount - a.purchaseAmount);
     }, [activeTimeFilter]);
 
     const topCreator = sortedCreators[0];

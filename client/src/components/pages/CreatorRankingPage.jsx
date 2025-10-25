@@ -108,8 +108,15 @@ const CreatorRankingPage = () => {
           usersSnapshot.docs.forEach(doc => {
             const userData = doc.data();
             
+            console.log(`👤 User ${doc.id}:`, {
+              displayName: userData.displayName,
+              isCreator: userData.isCreator,
+              creatorStatus: userData.creatorStatus
+            });
+            
             // 承認されたクリエイターのみを表示
             if (userData.isCreator && userData.creatorStatus === 'approved') {
+              console.log(`✅ Adding approved creator: ${userData.displayName || doc.id}`);
               const stats = creatorStats[doc.id];
               usersData.push({
                 id: doc.id,
@@ -123,9 +130,13 @@ const CreatorRankingPage = () => {
                 trend: userData.trend || 'stable',
                 score: stats.likes + stats.bookmarks
               });
+            } else {
+              console.log(`❌ Skipping user: ${userData.displayName || doc.id} (not approved creator)`);
             }
           });
         }
+        
+        console.log(`📊 Total approved creators in ranking: ${usersData.length}`);
 
         // スコア順にソート
         usersData.sort((a, b) => b.score - a.score);
