@@ -1208,7 +1208,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'No file uploaded' });
       }
 
-      const folder = req.query.folder as string || '.private';
+      // Get folder from body (form data) or query parameter
+      const folder = (req.body.folder || req.query.folder || '.private') as string;
+      console.log(`📁 Upload folder: ${folder}`);
+      
       const objectStorageService = new ObjectStorageService();
       
       // Get upload URL for private storage
