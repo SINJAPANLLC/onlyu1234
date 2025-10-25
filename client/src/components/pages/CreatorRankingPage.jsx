@@ -107,19 +107,23 @@ const CreatorRankingPage = () => {
           const usersSnapshot = await getDocs(usersQuery);
           usersSnapshot.docs.forEach(doc => {
             const userData = doc.data();
-            const stats = creatorStats[doc.id];
-            usersData.push({
-              id: doc.id,
-              name: userData.displayName || userData.name || '名無しさん',
-              avatar: userData.photoURL || userData.avatar || 'https://images.unsplash.com/photo-1494790108755-2616c933448c?w=100&h=100&fit=crop&crop=face',
-              followers: userData.followers || 0,
-              likes: stats.likes,
-              views: stats.views,
-              earnings: userData.monthlyEarnings || 0,
-              isVerified: userData.isVerified || false,
-              trend: userData.trend || 'stable',
-              score: stats.likes + stats.bookmarks
-            });
+            
+            // 承認されたクリエイターのみを表示
+            if (userData.isCreator && userData.creatorStatus === 'approved') {
+              const stats = creatorStats[doc.id];
+              usersData.push({
+                id: doc.id,
+                name: userData.displayName || userData.name || '名無しさん',
+                avatar: userData.photoURL || userData.avatar || 'https://images.unsplash.com/photo-1494790108755-2616c933448c?w=100&h=100&fit=crop&crop=face',
+                followers: userData.followers || 0,
+                likes: stats.likes,
+                views: stats.views,
+                earnings: userData.monthlyEarnings || 0,
+                isVerified: userData.isVerified || false,
+                trend: userData.trend || 'stable',
+                score: stats.likes + stats.bookmarks
+              });
+            }
           });
         }
 
