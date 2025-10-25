@@ -222,7 +222,8 @@ export default function FeaturedPickupManagement() {
         postId: selectedPost.id,
         position: maxPosition + 1,
         addedAt: serverTimestamp(),
-        addedBy: 'admin'
+        addedBy: 'admin',
+        isActive: true
       });
 
       toast({
