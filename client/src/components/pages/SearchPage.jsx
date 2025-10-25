@@ -19,11 +19,6 @@ const dummyData = {
         { id: 2, label: 'かわいい' },
         { id: 3, label: 'オナニー' },
         { id: 4, label: 'ギャル' },
-    ],
-    creators: [
-        { id: 1, name: '💎👑裏垢日本👑💎', followers: '381,306', posts: '2,624', avatar: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=80&h=80&fit=crop' },
-        { id: 2, name: '莉奈', followers: '280,559', posts: '171', avatar: 'https://images.unsplash.com/photo-1551782450-17144efb9c50?w=80&h=80&fit=crop' },
-        { id: 3, name: 'えむ。', followers: '不明', posts: 'N/A', avatar: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=80&h=80&fit=crop' },
     ]
 };
 
@@ -39,11 +34,6 @@ const SearchPage = () => {
     // タグをクリックした時の処理
     const handleTagClick = (tagName) => {
         navigate(`/genre/${encodeURIComponent(tagName)}`);
-    };
-
-    // クリエイターをクリックした時の処理
-    const handleCreatorClick = (creatorId) => {
-        navigate(`/profile/${creatorId}`);
     };
 
     // フリーワード検索を実行
@@ -232,62 +222,6 @@ const SearchPage = () => {
                                 <Hash className="w-5 h-5 text-white" strokeWidth={2.5} />
                             </motion.div>
                             <span className="font-bold text-gray-800">{tag.label}</span>
-                        </motion.div>
-                    ))}
-                </motion.div>
-
-                {/* Creator */}
-                <motion.div 
-                    className="mb-6"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.5 }}
-                >
-                    <motion.h3 
-                        className="font-bold text-lg bg-gradient-to-r from-pink-500 to-pink-600 bg-clip-text text-transparent mb-3"
-                        animate={{ opacity: [0.8, 1, 0.8] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                    >
-                        クリエイター
-                    </motion.h3>
-                    {dummyData.creators.map((creator, index) => (
-                        <motion.div 
-                            key={creator.id} 
-                            className="flex items-center space-x-4 mb-4 cursor-pointer bg-gradient-to-r from-blue-50/50 to-pink-50/50 border-2 border-blue-200 p-3 rounded-xl shadow-sm hover:border-pink-400 transition-all"
-                            onClick={() => handleCreatorClick(creator.id)}
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 0.6 + index * 0.05 }}
-                            whileHover={{ scale: 1.02, x: 5 }}
-                            whileTap={{ scale: 0.98 }}
-                            data-testid={`button-creator-${creator.id}`}
-                        >
-                            <div className="relative w-12 h-12 rounded-full overflow-hidden shadow-lg">
-                                <motion.img
-                                    src={creator.avatar}
-                                    alt={creator.name}
-                                    className="w-full h-full object-cover"
-                                    animate={{
-                                        scale: [1, 1.1, 1],
-                                    }}
-                                    transition={{
-                                        duration: 8,
-                                        repeat: Infinity,
-                                        ease: "easeInOut"
-                                    }}
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-pink-500/20 to-transparent" />
-                            </div>
-                            <div className="flex-1">
-                                <div className="flex items-center space-x-1">
-                                    <span className="font-bold bg-gradient-to-r from-pink-600 to-pink-700 bg-clip-text text-transparent truncate max-w-xs">
-                                        {creator.name}
-                                    </span>
-                                </div>
-                                <p className="text-gray-600 text-xs font-medium">
-                                    {creator.followers} フォロワー &nbsp;|&nbsp; {creator.posts} 投稿
-                                </p>
-                            </div>
                         </motion.div>
                     ))}
                 </motion.div>
