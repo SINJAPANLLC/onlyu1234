@@ -39,7 +39,19 @@ The platform uses a React frontend with Vite, Tailwind CSS, and Framer Motion. I
     - CreatorPage.jsx: Home page creator list (top 10 approved creators)
     - Ranking/Creators.jsx: Ranking tab with period-based creator stats (Daily/Weekly/Monthly/All-time)
     - CreatorRankingPage.jsx: Dedicated creator ranking page with period filtering
+    - FeaturedAdmin.jsx: Featured creators section (top 6 by follower count)
 *   Post ranking displays placeholder images (/genre-1.png) when thumbnails are video files (.mp4).
+*   Featured Pickup section (運営Pik UP):
+    - Client-side Firestore integration for featuredPickups collection
+    - Fetches active pickups and associated post data from Firestore
+    - Avoids composite index requirements by sorting on client-side
+    - Backend API endpoints exist but use Firebase Admin SDK (authentication issues in Replit environment)
+    - Admin management page at FeaturedPickupManagement.jsx for adding/removing/reordering featured posts
+*   Featured Creators API endpoints (server/routes.ts):
+    - GET /api/featured-creators: Fetch active featured creators with user details
+    - POST /api/featured-creators: Add creator to featured list
+    - PATCH /api/featured-creators/:id: Update creator position
+    - DELETE /api/featured-creators/:id: Soft delete (isActive: false)
 
 ## External Dependencies
 *   **Firebase**: Authentication, Realtime Database, Firestore.

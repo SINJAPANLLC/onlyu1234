@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Heart, Star, Bookmark, UserPlus, Check } from 'lucide-react';
 import { t } from 'i18next';
 import { db } from '../firebase';
-import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 
 const FeaturedAdminPage = () => {
     const [likedPosts, setLikedPosts] = useState(new Set());
@@ -29,31 +29,41 @@ const FeaturedAdminPage = () => {
     // Load featured creators from Firestore
     const loadFeaturedCreators = async () => {
         try {
+            // Query approved creators only (to avoid composite index requirement)
             const creatorsQuery = query(
                 collection(db, 'users'),
                 where('isCreator', '==', true),
                 where('creatorStatus', '==', 'approved'),
-                orderBy('followerCount', 'desc'),
-                limit(6)
+                limit(20)
             );
 
             const snapshot = await getDocs(creatorsQuery);
             
-            const creatorsData = snapshot.docs.map(doc => {
-                const data = doc.data();
-                return {
-                    id: doc.id,
-                    name: data.displayName || data.username || 'Anonymous',
-                    avatar: data.photoURL || '/logo192.png',
-                    likes: formatNumber(data.totalLikes || 0),
-                    followers: formatNumber(data.followerCount || 0),
-                    isVerified: data.isVerified || false
-                };
-            });
+            // Map and sort by follower count on the client side
+            const creatorsData = snapshot.docs
+                .map(doc => {
+                    const data = doc.data();
+                    return {
+                        id: doc.id,
+                        name: data.displayName || data.username || 'Anonymous',
+                        avatar: data.photoURL || '/logo192.png',
+                        likes: formatNumber(data.totalLikes || 0),
+                        followers: formatNumber(data.followerCount || 0),
+                        followerCount: data.followerCount || 0,
+                        isVerified: data.isVerified || false
+                    };
+                })
+                .sort((a, b) => b.followerCount - a.followerCount)
+                .slice(0, 6)
+                .map(({ followerCount, ...rest }) => rest);
 
             setFeaturedUsers(creatorsData);
         } catch (error) {
             console.error('Error loading featured creators:', error);
+            // If composite index error, inform user
+            if (error.code === 'failed-precondition') {
+                console.warn('Firestore composite index required. Please create an index in Firebase Console.');
+            }
             // Fallback to empty array if error
             setFeaturedUsers([]);
         }
@@ -72,40 +82,64 @@ const FeaturedAdminPage = () => {
     const loadFeaturedPickups = async () => {
         try {
             setIsLoading(true);
-            const response = await fetch('/api/featured-pickup');
-            const pickups = await response.json();
             
-            // API now returns pickups with embedded post details
-            const postsWithData = pickups.map((pickup) => {
-                const postData = pickup.post;
-                if (!postData) return null;
-                
-                // Calculate time ago
-                const timeAgo = calculateTimeAgo(new Date(postData.createdAt));
-                
-                return {
-                    id: postData.id,
-                    title: postData.title,
-                    duration: postData.duration,
-                    thumbnail: postData.thumbnail,
-                    user: {
-                        name: postData.userName,
-                        avatar: postData.userAvatar,
-                        timeAgo: timeAgo,
-                        followers: postData.userFollowers
-                    },
-                    likes: postData.likes,
-                    bookmarks: postData.bookmarks,
-                    isNew: postData.isNew,
-                    position: pickup.position
-                };
-            }).filter(post => post !== null);
+            // Fetch pickups directly from Firestore
+            const pickupsQuery = query(
+                collection(db, 'featuredPickups'),
+                where('isActive', '==', true),
+                limit(20)
+            );
+
+            const pickupsSnapshot = await getDocs(pickupsQuery);
             
-            // Already sorted by position from API
-            setFeaturedPosts(postsWithData);
+            // Fetch post details for each pickup
+            const postsWithData = await Promise.all(
+                pickupsSnapshot.docs.map(async (pickupDoc) => {
+                    const pickupData = pickupDoc.data();
+                    const postId = pickupData.postId;
+                    
+                    try {
+                        const postRef = doc(db, 'posts', postId);
+                        const postSnap = await getDoc(postRef);
+                        
+                        if (!postSnap.exists()) {
+                            return null;
+                        }
+                        
+                        const postData = postSnap.data();
+                        const timeAgo = calculateTimeAgo(postData.createdAt?.toDate() || new Date());
+                        
+                        return {
+                            id: postSnap.id,
+                            title: postData.title || postData.explanation || 'Untitled',
+                            duration: postData.duration || '00:00',
+                            thumbnail: postData.thumbnailUrl || postData.files?.[0]?.thumbnailUrl || '/genre-1.png',
+                            user: {
+                                name: postData.userName || 'Anonymous',
+                                avatar: postData.userAvatar || '/logo192.png',
+                                timeAgo: timeAgo,
+                                followers: postData.userFollowers || 0
+                            },
+                            likes: postData.likes || 0,
+                            bookmarks: postData.bookmarks || 0,
+                            isNew: postData.isNew !== false,
+                            position: pickupData.position
+                        };
+                    } catch (error) {
+                        console.error('Error fetching post:', postId, error);
+                        return null;
+                    }
+                })
+            );
+            
+            const validPosts = postsWithData
+                .filter(post => post !== null)
+                .sort((a, b) => a.position - b.position)
+                .slice(0, 10);
+            setFeaturedPosts(validPosts);
         } catch (error) {
             console.error('Error loading featured pickups:', error);
-            // Fallback to default posts if API fails
+            // Fallback to default posts if error
             setFeaturedPosts(getDefaultPosts());
         } finally {
             setIsLoading(false);
