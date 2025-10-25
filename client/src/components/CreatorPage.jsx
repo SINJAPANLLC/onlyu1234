@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Crown, UserPlus, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { db } from '../firebase';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 const CreatorPage = () => {
     const [followingCreators, setFollowingCreators] = useState(new Set());
+    const [creators, setCreators] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     const navigate = useNavigate();
     const { t } = useTranslation();
@@ -17,15 +21,55 @@ const CreatorPage = () => {
         '/genre-3.png',
     ];
     
-    const creators = [
-        {
-            id: 1,
-            name: "美咲ちゃん",
-            likes: "128.5K",
-            followers: "245.3K",
-            isVerified: true,
+    // Firestoreから承認されたクリエイターを取得
+    useEffect(() => {
+        const fetchCreators = async () => {
+            setLoading(true);
+            try {
+                const usersQuery = query(
+                    collection(db, 'users'),
+                    where('isCreator', '==', true),
+                    where('creatorStatus', '==', 'approved'),
+                    limit(10)
+                );
+                
+                const querySnapshot = await getDocs(usersQuery);
+                const fetchedCreators = [];
+                
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    fetchedCreators.push({
+                        id: doc.id,
+                        name: data.displayName || data.name || '名無しさん',
+                        likes: formatNumber(data.totalLikes || 0),
+                        followers: formatNumber(data.followers || 0),
+                        isVerified: data.isCreator && data.creatorStatus === 'approved',
+                        avatar: data.photoURL || data.avatar
+                    });
+                });
+                
+                console.log(`✅ Fetched ${fetchedCreators.length} approved creators`);
+                setCreators(fetchedCreators);
+            } catch (error) {
+                console.error('Error fetching creators:', error);
+                setCreators([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchCreators();
+    }, []);
+
+    // 数値をフォーマット（例: 1234 → 1.2K）
+    const formatNumber = (num) => {
+        if (num >= 1000000) {
+            return (num / 1000000).toFixed(1) + 'M';
+        } else if (num >= 1000) {
+            return (num / 1000).toFixed(1) + 'K';
         }
-    ];
+        return num.toString();
+    };
 
     const toggleFollow = (creatorId) => {
         setFollowingCreators(prev => {
@@ -67,6 +111,38 @@ const CreatorPage = () => {
         }
     };
 
+    if (loading) {
+        return (
+            <div className="mb-12">
+                <div className="max-w-4xl mx-auto space-y-3">
+                    {[1, 2, 3].map((i) => (
+                        <div key={i} className="bg-white rounded-xl p-3 border border-gray-200 animate-pulse">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-11 h-11 rounded-full bg-gray-200" />
+                                <div className="w-11 h-11 rounded-full bg-gray-200" />
+                                <div className="flex-1 space-y-2">
+                                    <div className="h-4 bg-gray-200 rounded w-1/3" />
+                                    <div className="h-3 bg-gray-200 rounded w-1/2" />
+                                </div>
+                                <div className="w-20 h-8 bg-gray-200 rounded-full" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    if (creators.length === 0) {
+        return (
+            <div className="mb-12">
+                <div className="max-w-4xl mx-auto text-center py-8 text-gray-500">
+                    承認されたクリエイターがいません
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="mb-12">
             {/* Creator List */}
@@ -106,7 +182,7 @@ const CreatorPage = () => {
                                         onClick={() => navigate(`/creator-profile/${creator.id}`)}
                                     >
                                         <img
-                                            src={avatarUrl}
+                                            src={creator.avatar || avatarUrl}
                                             alt={creator.name}
                                             className="w-11 h-11 rounded-full object-cover hover:opacity-80 transition-opacity"
                                         />

@@ -4,19 +4,16 @@ import { Crown, Plus, Eye, Heart, Users, UserPlus, UserCheck } from 'lucide-reac
 import { useNavigate } from 'react-router-dom';
 import { t } from 'i18next';
 import { useAuth } from '../../../context/AuthContext';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
 import creatorImg1 from '@assets/スクリーンショット 2025-10-08 22.17.14_1760917144953.png';
-import creatorImg2 from '@assets/00035-3167998813_1760917144953.png';
-import creatorImg3 from '@assets/スクリーンショット 2025-10-08 22.23.36_1760917144953.png';
-import creatorImg4 from '@assets/00220-1604543024_0_1760917144953.png';
-import creatorImg5 from '@assets/00021-2650716505_0_1760917144954.jpg';
-import creatorImg6 from '@assets/00465-2336099699_0_1760917144954.jpg';
 
 const Creator = ({ activeTimeFilter }) => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
     const db = getFirestore();
     const [followedCreators, setFollowedCreators] = useState(new Set());
+    const [creatorsData, setCreatorsData] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     const handleClick = () => {
         navigate('/GenreNavigationSystem');
@@ -40,6 +37,136 @@ const Creator = ({ activeTimeFilter }) => {
 
         loadFollowedCreators();
     }, [currentUser, db]);
+
+    // Firestoreから承認されたクリエイターと投稿データを取得
+    useEffect(() => {
+        const fetchCreatorsData = async () => {
+            setLoading(true);
+            try {
+                // 期間の日付範囲を計算
+                const getDateRange = () => {
+                    const now = new Date();
+                    const startDate = new Date();
+                    
+                    switch (activeTimeFilter) {
+                        case 'Daily':
+                            startDate.setDate(now.getDate() - 1);
+                            break;
+                        case 'Weekly':
+                            startDate.setDate(now.getDate() - 7);
+                            break;
+                        case 'Monthly':
+                            startDate.setMonth(now.getMonth() - 1);
+                            break;
+                        case 'AllTime':
+                            startDate.setFullYear(2000, 0, 1);
+                            break;
+                        default:
+                            startDate.setMonth(now.getMonth() - 1);
+                    }
+                    
+                    return startDate;
+                };
+
+                const startDate = getDateRange();
+
+                // 期間内の投稿を取得
+                const postsQuery = query(
+                    collection(db, 'posts'),
+                    where('createdAt', '>=', startDate),
+                    orderBy('createdAt', 'desc'),
+                    limit(500)
+                );
+
+                const postsSnapshot = await getDocs(postsQuery);
+                const creatorStats = {};
+
+                // 投稿を集計
+                postsSnapshot.docs.forEach((doc) => {
+                    const post = doc.data();
+                    const userId = post.userId;
+                    
+                    if (!creatorStats[userId]) {
+                        creatorStats[userId] = {
+                            likes: 0,
+                            bookmarks: 0,
+                            posts: 0
+                        };
+                    }
+                    
+                    creatorStats[userId].likes += post.likes || 0;
+                    creatorStats[userId].bookmarks += post.bookmarks || 0;
+                    creatorStats[userId].posts += 1;
+                });
+
+                // クリエイター情報を取得
+                const creatorIds = Object.keys(creatorStats);
+                if (creatorIds.length === 0) {
+                    setCreatorsData([]);
+                    setLoading(false);
+                    return;
+                }
+
+                // クリエイター情報を取得（バッチ処理）
+                const chunks = [];
+                for (let i = 0; i < creatorIds.length; i += 10) {
+                    chunks.push(creatorIds.slice(i, i + 10));
+                }
+
+                const fetchedCreators = [];
+                for (const chunk of chunks) {
+                    const usersQuery = query(
+                        collection(db, 'users'),
+                        where('__name__', 'in', chunk)
+                    );
+                    const usersSnapshot = await getDocs(usersQuery);
+                    usersSnapshot.docs.forEach(doc => {
+                        const userData = doc.data();
+                        
+                        // 承認されたクリエイターのみを表示
+                        if (userData.isCreator && userData.creatorStatus === 'approved') {
+                            const stats = creatorStats[doc.id];
+                            fetchedCreators.push({
+                                id: doc.id,
+                                name: userData.displayName || userData.name || '名無しさん',
+                                avatar: userData.photoURL || userData.avatar || creatorImg1,
+                                backgroundImage: userData.photoURL || userData.avatar || creatorImg1,
+                                followers: formatNumber(userData.followers || 0),
+                                likes: formatNumber(stats.likes),
+                                description: userData.bio || userData.description || '',
+                                isVerified: true,
+                                plan: "見放題プラン",
+                                planPrice: "¥6,980",
+                                posts: stats.posts.toString(),
+                                recommendation: "💙 見放題プラン 💙",
+                                purchaseAmount: stats.likes + stats.bookmarks
+                            });
+                        }
+                    });
+                }
+
+                console.log(`✅ Fetched ${fetchedCreators.length} approved creators for ${activeTimeFilter}`);
+                setCreatorsData(fetchedCreators);
+            } catch (error) {
+                console.error('Error fetching creators data:', error);
+                setCreatorsData([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchCreatorsData();
+    }, [activeTimeFilter, db]);
+
+    // 数値をフォーマット（例: 1234 → 1.2K）
+    const formatNumber = (num) => {
+        if (num >= 1000000) {
+            return (num / 1000000).toFixed(1) + 'M';
+        } else if (num >= 1000) {
+            return (num / 1000).toFixed(1) + 'K';
+        }
+        return num.toString();
+    };
 
     // Toggle follow/unfollow
     const toggleFollow = async (creatorId) => {
@@ -82,86 +209,47 @@ const Creator = ({ activeTimeFilter }) => {
         }
     };
 
-    // Sample creator data
-    const creatorsDataRaw = {
-        Daily: [
-            {
-                id: 1,
-                name: "美咲ちゃん",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "15.3K",
-                likes: "12.4K",
-                description: "毎日楽しい配信をお届けします♪",
-                isVerified: true,
-                plan: "見放題プラン",
-                planPrice: "¥6,980",
-                posts: "45",
-                recommendation: "💙 見放題プラン 💙",
-                purchaseAmount: 85000
-            }
-        ],
-        Weekly: [
-            {
-                id: 1,
-                name: "美咲ちゃん",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "15.3K",
-                likes: "12.4K",
-                description: "毎日楽しい配信をお届けします♪",
-                isVerified: true,
-                plan: "見放題プラン",
-                planPrice: "¥6,980",
-                posts: "45",
-                recommendation: "💙 見放題プラン 💙",
-                purchaseAmount: 425000
-            }
-        ],
-        Monthly: [
-            {
-                id: 1,
-                name: "美咲ちゃん",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "15.3K",
-                likes: "12.4K",
-                description: "毎日楽しい配信をお届けします♪",
-                isVerified: true,
-                plan: "見放題プラン",
-                planPrice: "¥6,980",
-                posts: "45",
-                recommendation: "💙 見放題プラン 💙",
-                purchaseAmount: 1825000
-            }
-        ],
-        AllTime: [
-            {
-                id: 1,
-                name: "美咲ちゃん",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "15.3K",
-                likes: "12.4K",
-                description: "毎日楽しい配信をお届けします♪",
-                isVerified: true,
-                plan: "見放題プラン",
-                planPrice: "¥6,980",
-                posts: "45",
-                recommendation: "💙 見放題プラン 💙",
-                purchaseAmount: 8950000
-            }
-        ]
-    };
-
     // Sort creators by purchaseAmount (highest first) and add rank
     const sortedCreators = useMemo(() => {
-        const creators = [...(creatorsDataRaw[activeTimeFilter] || [])];
-        return creators.sort((a, b) => b.purchaseAmount - a.purchaseAmount);
-    }, [activeTimeFilter]);
+        return [...creatorsData].sort((a, b) => b.purchaseAmount - a.purchaseAmount);
+    }, [creatorsData]);
 
     const topCreator = sortedCreators[0];
     const otherCreators = sortedCreators.slice(1);
+
+    // ローディング状態
+    if (loading) {
+        return (
+            <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                    <div key={i} className="bg-white rounded-2xl p-6 border border-gray-100 animate-pulse">
+                        <div className="flex items-center gap-4">
+                            <div className="w-24 h-24 rounded-full bg-gray-200" />
+                            <div className="flex-1 space-y-3">
+                                <div className="h-6 bg-gray-200 rounded w-1/3" />
+                                <div className="h-4 bg-gray-200 rounded w-1/2" />
+                                <div className="h-4 bg-gray-200 rounded w-2/3" />
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
+    // データがない状態
+    if (sortedCreators.length === 0) {
+        return (
+            <div className="text-center py-12">
+                <div className="text-gray-400 mb-4">
+                    <Users className="w-16 h-16 mx-auto" />
+                </div>
+                <p className="text-gray-500 text-lg">
+                    この期間に承認されたクリエイターがいません
+                </p>
+            </div>
+        );
+    }
 
     const TopCreatorCard = ({ creator, categoryTitle }) => {
         const isFollowing = followedCreators.has(creator.id);

@@ -35,6 +35,11 @@ The platform uses a React frontend with Vite, Tailwind CSS, and Framer Motion. I
 *   Optimized Firestore queries with `limit`, `orderBy`, and batching (`where('__name__', 'in', chunk)`) to prevent N+1 issues.
 *   Robust error handling and user-friendly Japanese error messages across the application.
 *   KYC approval workflow for creators with status tracking and conditional UI rendering.
+*   All creator displays fetch from Firestore (isCreator: true, creatorStatus: 'approved'):
+    - CreatorPage.jsx: Home page creator list (top 10 approved creators)
+    - Ranking/Creators.jsx: Ranking tab with period-based creator stats (Daily/Weekly/Monthly/All-time)
+    - CreatorRankingPage.jsx: Dedicated creator ranking page with period filtering
+*   Post ranking displays placeholder images (/genre-1.png) when thumbnails are video files (.mp4).
 
 ## External Dependencies
 *   **Firebase**: Authentication, Realtime Database, Firestore.
