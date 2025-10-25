@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, Crown, Bookmark, Clock } from 'lucide-react';
+import { Heart, Crown, Bookmark, Clock, Sparkles } from 'lucide-react';
 import { t } from 'i18next';
 import { useNavigate } from 'react-router-dom';
 import { useUserInteractions } from '../hooks/useUserInteractions';
 import { useUserStats } from '../context/UserStatsContext';
+import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { db } from '../firebase';
 
 const Ranking = () => {
     const navigate = useNavigate();
@@ -12,6 +14,8 @@ const Ranking = () => {
     const { updateLikedCount, updateSavedCount } = useUserStats();
     const [localLikedPosts, setLocalLikedPosts] = useState(new Set());
     const [localSavedPosts, setLocalSavedPosts] = useState(new Set());
+    const [posts, setPosts] = useState([]);
+    const [loadingPosts, setLoadingPosts] = useState(true);
 
     // クリック機能
     const handleVideoClick = (post) => {
@@ -67,101 +71,94 @@ const Ranking = () => {
         });
     };
 
-    // サンプル画像を使用
-    const thumbnailImages = [
-        '/genre-1.png',
-        '/genre-2.png',
-        '/genre-3.png',
-    ];
+    // Firestoreから人気投稿を取得
+    useEffect(() => {
+        const fetchRankingPosts = async () => {
+            setLoadingPosts(true);
+            try {
+                const postsRef = collection(db, 'posts');
+                
+                // 最新の投稿を50件取得（createdAtで降順）
+                const q = query(
+                    postsRef,
+                    orderBy('createdAt', 'desc'),
+                    limit(50)
+                );
+                
+                const querySnapshot = await getDocs(q);
+                
+                const fetchedPosts = [];
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    
+                    // 投稿データを整形
+                    fetchedPosts.push({
+                        id: doc.id,
+                        title: data.title || 'タイトルなし',
+                        likes: data.likes || 0,
+                        bookmarks: data.bookmarks || 0,
+                        duration: data.duration || '00:00',
+                        thumbnail: data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null,
+                        user: {
+                            id: data.userId,
+                            name: data.userName || '匿名',
+                            avatar: data.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop&crop=face'
+                        },
+                        isNew: calculateIsNew(data.createdAt),
+                        postedDate: calculateTimeAgo(data.createdAt),
+                        // ランキング用スコア（likes + bookmarks）
+                        score: (data.likes || 0) + (data.bookmarks || 0)
+                    });
+                });
+                
+                // スコア順（likes + bookmarks）でソート
+                const sortedPosts = fetchedPosts.sort((a, b) => b.score - a.score);
+                
+                // 上位6件のみ表示
+                const topPosts = sortedPosts.slice(0, 6);
+                
+                console.log(`✅ Fetched ${topPosts.length} ranking posts`);
+                setPosts(topPosts);
+            } catch (error) {
+                console.error('Error fetching ranking posts:', error);
+                setPosts([]);
+            } finally {
+                setLoadingPosts(false);
+            }
+        };
 
-    const posts = [
-        {
-            id: 1,
-            title: "【😏 反響殺到すぎて〜特別延長 23時59分まで！】※確実に最後...",
-            duration: "48:18",
-            likes: 820,
-            bookmarks: 788,
-            user: {
-                name: "軟派(ナンパ)TOKYO",
-                avatar: "/logo192.png"
-            },
-            thumbnail: thumbnailImages[0],
-            badge: "NEW",
-            isNew: true,
-            postedDate: "4日前"
-        },
-        {
-            id: 2,
-            title: "【プレゼント企画あり🎁】Gカップグラビアスタイルの女の...",
-            duration: "49:14",
-            likes: 660,
-            bookmarks: 633,
-            user: {
-                name: "じじのハメ撮り...",
-                avatar: "/logo192.png"
-            },
-            thumbnail: thumbnailImages[1],
-            isNew: false,
-            postedDate: "3日前"
-        },
-        {
-            id: 3,
-            title: "【全員にプレゼント付き🎁】参加は一回限り💘特別な感謝祭...",
-            duration: "30:54",
-            likes: 3600,
-            bookmarks: 3100,
-            user: {
-                name: "一緒に働きませんか？",
-                avatar: "/logo192.png"
-            },
-            thumbnail: thumbnailImages[2],
-            badge: "HOT",
-            isNew: false,
-            postedDate: "15日前"
-        },
-        {
-            id: 4,
-            title: "【100枚限定90%OFF】3時間のハメ撮り総集編があまり...",
-            duration: "3:09:11",
-            likes: 604,
-            bookmarks: 528,
-            user: {
-                name: "白豚",
-                avatar: "/logo192.png"
-            },
-            thumbnail: thumbnailImages[0],
-            isNew: false,
-            postedDate: "6日前"
-        },
-        {
-            id: 5,
-            title: "まじろさん(19) 職業：女子大生",
-            duration: "45:56",
-            likes: 520,
-            bookmarks: 480,
-            user: {
-                name: "クリエイター5",
-                avatar: "/logo192.png"
-            },
-            thumbnail: thumbnailImages[1],
-            isNew: true,
-            postedDate: "2日前"
-        },
-        {
-            id: 6,
-            title: "限定コンテンツ配信中",
-            duration: "1:15:30",
-            likes: 890,
-            bookmarks: 750,
-            user: {
-                name: "クリエイター6",
-                avatar: "/logo192.png"
-            },
-            thumbnail: thumbnailImages[2],
-            isNew: false,
-            postedDate: "1週間前"
-        },
-    ];
+        fetchRankingPosts();
+    }, []);
+
+    // 時間経過を計算する関数
+    const calculateTimeAgo = (timestamp) => {
+        if (!timestamp) return '不明';
+        
+        const now = new Date();
+        const postDate = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        const diffInMs = now - postDate;
+        const diffInMinutes = Math.floor(diffInMs / 60000);
+        const diffInHours = Math.floor(diffInMs / 3600000);
+        const diffInDays = Math.floor(diffInMs / 86400000);
+
+        if (diffInMinutes < 1) return 'たった今';
+        if (diffInMinutes < 60) return `${diffInMinutes}分前`;
+        if (diffInHours < 24) return `${diffInHours}時間前`;
+        if (diffInDays < 7) return `${diffInDays}日前`;
+        if (diffInDays < 30) return `${Math.floor(diffInDays / 7)}週間前`;
+        return postDate.toLocaleDateString('ja-JP');
+    };
+
+    // NEWバッジを表示するかどうか（7日以内）
+    const calculateIsNew = (timestamp) => {
+        if (!timestamp) return false;
+        
+        const now = new Date();
+        const postDate = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        const diffInDays = Math.floor((now - postDate) / 86400000);
+        
+        return diffInDays <= 7;
+    };
 
     const filteredPosts = posts;
 
@@ -204,15 +201,31 @@ const Ranking = () => {
             </div>
 
             {/* Posts Grid */}
-            <AnimatePresence mode="wait">
-                <motion.div
-                    key="all"
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="grid grid-cols-2 gap-4"
+            {loadingPosts ? (
+                <motion.div 
+                    className="text-center py-12"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
                 >
-                    {filteredPosts.map((post, index) => (
+                    <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                        className="inline-block"
+                    >
+                        <Sparkles className="text-pink-500" size={48} strokeWidth={2} />
+                    </motion.div>
+                    <p className="mt-4 text-gray-600 font-medium">読み込み中...</p>
+                </motion.div>
+            ) : (
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key="all"
+                        variants={containerVariants}
+                        initial="hidden"
+                        animate="visible"
+                        className="grid grid-cols-2 gap-4"
+                    >
+                        {filteredPosts.map((post, index) => (
                         <motion.div
                             key={post.id}
                             variants={itemVariants}
@@ -337,11 +350,12 @@ const Ranking = () => {
                                 </div>
                             </div>
                         </motion.div>
-                    ))}
-                </motion.div>
-            </AnimatePresence>
+                        ))}
+                    </motion.div>
+                </AnimatePresence>
+            )}
 
-            {filteredPosts.length === 0 && (
+            {!loadingPosts && filteredPosts.length === 0 && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
