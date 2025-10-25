@@ -416,7 +416,7 @@ const UserContentPage = () => {
                             >
                                 <Video size={22} className="text-white" strokeWidth={2.5} />
                             </motion.div>
-                            <div className="text-xs font-bold text-gray-700">購入済み</div>
+                            <div className="text-xs font-bold text-gray-700">全て</div>
                             <motion.div 
                                 className="text-lg font-bold text-pink-600"
                                 animate={{ scale: [1, 1.05, 1] }}
@@ -426,49 +426,21 @@ const UserContentPage = () => {
                             </motion.div>
                         </motion.div>
                         
-                        {/* 保存済み */}
-                        <motion.div 
-                            className="text-center cursor-pointer"
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.2 }}
-                            onClick={() => setActiveTab('saved')}
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            data-testid="card-saved"
-                        >
-                            <motion.div 
-                                className="w-14 h-14 bg-gradient-to-br from-pink-400 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-2 shadow-md"
-                                animate={{ rotate: [0, -5, 5, 0], scale: [1, 1.05, 1] }}
-                                transition={{ duration: 3, repeat: Infinity, delay: 0.5 }}
-                            >
-                                <Bookmark size={22} className="text-white" strokeWidth={2.5} />
-                            </motion.div>
-                            <div className="text-xs font-bold text-gray-700">保存済み</div>
-                            <motion.div 
-                                className="text-lg font-bold text-pink-600"
-                                animate={{ scale: [1, 1.05, 1] }}
-                                transition={{ duration: 2, repeat: Infinity, delay: 0.3 }}
-                            >
-                                {stats.saved}
-                            </motion.div>
-                        </motion.div>
-                        
                         {/* いいね */}
                         <motion.div 
                             className="text-center cursor-pointer"
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.3 }}
+                            transition={{ delay: 0.2 }}
                             onClick={() => setActiveTab('liked')}
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
                             data-testid="card-liked"
                         >
                             <motion.div 
-                                className="w-14 h-14 bg-gradient-to-br from-pink-500 to-pink-700 rounded-full flex items-center justify-center mx-auto mb-2 shadow-md"
+                                className="w-14 h-14 bg-gradient-to-br from-pink-400 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-2 shadow-md"
                                 animate={{ rotate: [0, 5, -5, 0], scale: [1, 1.05, 1] }}
-                                transition={{ duration: 3, repeat: Infinity, delay: 1 }}
+                                transition={{ duration: 3, repeat: Infinity, delay: 0.5 }}
                             >
                                 <Heart size={22} className="text-white" strokeWidth={2.5} />
                             </motion.div>
@@ -476,9 +448,37 @@ const UserContentPage = () => {
                             <motion.div 
                                 className="text-lg font-bold text-pink-600"
                                 animate={{ scale: [1, 1.05, 1] }}
-                                transition={{ duration: 2, repeat: Infinity, delay: 0.6 }}
+                                transition={{ duration: 2, repeat: Infinity, delay: 0.3 }}
                             >
                                 {stats.liked}
+                            </motion.div>
+                        </motion.div>
+                        
+                        {/* 保存済み */}
+                        <motion.div 
+                            className="text-center cursor-pointer"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.3 }}
+                            onClick={() => setActiveTab('saved')}
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            data-testid="card-saved"
+                        >
+                            <motion.div 
+                                className="w-14 h-14 bg-gradient-to-br from-pink-500 to-pink-700 rounded-full flex items-center justify-center mx-auto mb-2 shadow-md"
+                                animate={{ rotate: [0, -5, 5, 0], scale: [1, 1.05, 1] }}
+                                transition={{ duration: 3, repeat: Infinity, delay: 1 }}
+                            >
+                                <Bookmark size={22} className="text-white" strokeWidth={2.5} />
+                            </motion.div>
+                            <div className="text-xs font-bold text-gray-700">保存済み</div>
+                            <motion.div 
+                                className="text-lg font-bold text-pink-600"
+                                animate={{ scale: [1, 1.05, 1] }}
+                                transition={{ duration: 2, repeat: Infinity, delay: 0.6 }}
+                            >
+                                {stats.saved}
                             </motion.div>
                         </motion.div>
                         
@@ -509,38 +509,6 @@ const UserContentPage = () => {
                                 {stats.viewingHistory}
                             </motion.div>
                         </motion.div>
-                    </div>
-                </div>
-
-                {/* Tab Navigation */}
-                <div className="bg-white px-4 py-3 border-b border-gray-200">
-                    <div className="flex space-x-2 overflow-x-auto">
-                        {[
-                            { key: 'purchased', label: t('postLibrary.all') },
-                            { key: 'liked', label: t('postLibrary.liked') },
-                            { key: 'saved', label: t('postLibrary.saved') },
-                            { key: 'viewingHistory', label: t('postLibrary.viewingHistory') }
-                        ].map((tab) => (
-                            <motion.button
-                                key={tab.key}
-                                onClick={() => setActiveTab(tab.key)}
-                                className={`relative px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all shadow-sm ${activeTab === tab.key
-                                    ? 'text-white'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                    }`}
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                            >
-                                {activeTab === tab.key && (
-                                    <motion.div
-                                        layoutId="activeTabBg"
-                                        className="absolute inset-0 bg-gradient-to-br from-pink-400 to-pink-600 rounded-full"
-                                        transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                                    />
-                                )}
-                                <span className="relative z-10">{tab.label}</span>
-                            </motion.button>
-                        ))}
                     </div>
                 </div>
 
