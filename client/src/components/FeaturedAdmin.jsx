@@ -355,6 +355,7 @@ const FeaturedAdminPage = () => {
                                 variants={itemVariants}
                                 whileHover={{ y: -8, scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
+                                onClick={() => navigate(`/video/${post.id}`)}
                                 className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-xl transition-all cursor-pointer group"
                                 data-testid={`featured-card-${post.id}`}
                             >
@@ -513,7 +514,10 @@ const FeaturedAdminPage = () => {
                                     <div className="flex items-center gap-3 text-xs">
                                         <button 
                                             className="flex items-center gap-1 hover:bg-gray-50 p-1 rounded transition-colors"
-                                            onClick={() => toggleLike(post.id)}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                toggleLike(post.id);
+                                            }}
                                             data-testid={`like-button-featured-${post.id}`}
                                         >
                                             <Heart 
@@ -523,7 +527,10 @@ const FeaturedAdminPage = () => {
                                         </button>
                                         <button 
                                             className="flex items-center gap-1 hover:bg-gray-50 p-1 rounded transition-colors"
-                                            onClick={() => toggleBookmark(post.id)}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                toggleBookmark(post.id);
+                                            }}
                                             data-testid={`save-button-featured-${post.id}`}
                                         >
                                             <Bookmark 
