@@ -453,6 +453,164 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== Featured Creators Management Endpoints =====
+
+  // Get all featured creators with user details
+  app.get("/api/featured-creators", async (_req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      
+      const creatorsSnapshot = await firestore
+        .collection('featuredCreators')
+        .where('isActive', '==', true)
+        .orderBy('position', 'asc')
+        .get();
+      
+      if (creatorsSnapshot.empty) {
+        return res.json([]);
+      }
+
+      const creatorsWithDetails = await Promise.all(
+        creatorsSnapshot.docs.map(async (doc) => {
+          const creatorData = doc.data();
+          const userId = creatorData.userId;
+          
+          const userDoc = await firestore.collection('users').doc(userId).get();
+          
+          if (!userDoc.exists) {
+            return null;
+          }
+          
+          const userData = userDoc.data();
+          
+          return {
+            id: doc.id,
+            userId: creatorData.userId,
+            position: creatorData.position,
+            createdAt: creatorData.createdAt,
+            addedBy: creatorData.addedBy,
+            user: {
+              id: userDoc.id,
+              name: userData.displayName || userData.username || 'Anonymous',
+              avatar: userData.photoURL || '/logo192.png',
+              followers: userData.followerCount || 0,
+              likes: userData.totalLikes || 0,
+              isVerified: userData.isVerified || false
+            }
+          };
+        })
+      );
+
+      const validCreators = creatorsWithDetails.filter(item => item !== null);
+      res.json(validCreators);
+    } catch (error) {
+      console.error('Error fetching featured creators:', error);
+      res.status(500).json({ error: 'Failed to fetch featured creators' });
+    }
+  });
+
+  // Add a creator to featured creators
+  app.post("/api/featured-creators", async (req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      const { userId, position } = req.body;
+
+      if (!userId) {
+        return res.status(400).json({ error: "User ID is required" });
+      }
+
+      const userDoc = await firestore.collection('users').doc(userId).get();
+      if (!userDoc.exists) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const existingCreator = await firestore
+        .collection('featuredCreators')
+        .where('userId', '==', userId)
+        .where('isActive', '==', true)
+        .get();
+      
+      if (!existingCreator.empty) {
+        return res.status(400).json({ error: "Creator already in featured list" });
+      }
+
+      const creatorsSnapshot = await firestore
+        .collection('featuredCreators')
+        .where('isActive', '==', true)
+        .orderBy('position', 'desc')
+        .limit(1)
+        .get();
+      
+      const maxPosition = creatorsSnapshot.empty ? 0 : creatorsSnapshot.docs[0].data().position;
+
+      const newCreator = {
+        userId,
+        position: position || maxPosition + 1,
+        createdAt: new Date(),
+        addedBy: 'admin',
+        isActive: true
+      };
+
+      const docRef = await firestore.collection('featuredCreators').add(newCreator);
+      
+      res.status(201).json({ id: docRef.id, ...newCreator });
+    } catch (error) {
+      console.error('Error adding featured creator:', error);
+      res.status(500).json({ error: 'Failed to add featured creator' });
+    }
+  });
+
+  // Update featured creator position
+  app.patch("/api/featured-creators/:id", async (req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      const { id } = req.params;
+      const { position } = req.body;
+      
+      const creatorRef = firestore.collection('featuredCreators').doc(id);
+      const creatorDoc = await creatorRef.get();
+      
+      if (!creatorDoc.exists) {
+        return res.status(404).json({ error: "Featured creator not found" });
+      }
+
+      const updateData: any = {};
+      if (position !== undefined) {
+        updateData.position = position;
+      }
+      
+      await creatorRef.update(updateData);
+      
+      const updatedDoc = await creatorRef.get();
+      res.json({ id: updatedDoc.id, ...updatedDoc.data() });
+    } catch (error) {
+      console.error('Error updating featured creator:', error);
+      res.status(500).json({ error: 'Failed to update featured creator' });
+    }
+  });
+
+  // Delete a featured creator
+  app.delete("/api/featured-creators/:id", async (req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      const { id } = req.params;
+      
+      const creatorRef = firestore.collection('featuredCreators').doc(id);
+      const creatorDoc = await creatorRef.get();
+      
+      if (!creatorDoc.exists) {
+        return res.status(404).json({ error: "Featured creator not found" });
+      }
+
+      await creatorRef.update({ isActive: false });
+      
+      res.json({ message: "Featured creator deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting featured creator:', error);
+      res.status(500).json({ error: 'Failed to delete featured creator' });
+    }
+  });
+
   // Object Storage Routes
   // Reference: blueprint:javascript_object_storage integration
   

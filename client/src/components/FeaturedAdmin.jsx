@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Star, Bookmark, UserPlus, Check } from 'lucide-react';
 import { t } from 'i18next';
+import { db } from '../firebase';
+import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 
 const FeaturedAdminPage = () => {
     const [likedPosts, setLikedPosts] = useState(new Set());
     const [bookmarkedPosts, setBookmarkedPosts] = useState(new Set());
     const [followedUsers, setFollowedUsers] = useState(new Set());
     const [featuredPosts, setFeaturedPosts] = useState([]);
+    const [featuredUsers, setFeaturedUsers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
     // サムネイル画像
@@ -17,61 +20,54 @@ const FeaturedAdminPage = () => {
         '/genre-3.png',
     ];
 
-    const featuredUsers = [
-        {
-            id: 1,
-            name: "Jukiya",
-            avatar: "/logo192.png",
-            likes: "33K",
-            followers: "253K",
-            isVerified: true
-        },
-        {
-            id: 2,
-            name: "The daily life of a secret a...",
-            avatar: "/logo192.png",
-            likes: "64.6K",
-            followers: "101.6K",
-            isVerified: false
-        },
-        {
-            id: 3,
-            name: "Male -YUU- NTR with a b...",
-            avatar: "/logo192.png",
-            likes: "56.0K",
-            followers: "106.3K",
-            isVerified: true
-        },
-        {
-            id: 4,
-            name: "🔥🔥Secret Account Jap...",
-            avatar: "/logo192.png",
-            likes: "254.4K",
-            followers: "379.2K",
-            isVerified: true
-        },
-        {
-            id: 5,
-            name: "SNAPTOKYO",
-            avatar: "/logo192.png",
-            likes: "186.8K",
-            followers: "229.1K",
-            isVerified: false
-        },
-        {
-            id: 6,
-            name: "Squirting Rurutan🩵",
-            avatar: "/logo192.png",
-            likes: "16.7K",
-            followers: "118.5K",
-            isVerified: true
-        }
-    ];
-
-    // Load featured pickups from API
+    // Load featured pickups from API and creators from Firestore
     useEffect(() => {
         loadFeaturedPickups();
+        loadFeaturedCreators();
     }, []);
+
+    // Load featured creators from Firestore
+    const loadFeaturedCreators = async () => {
+        try {
+            const creatorsQuery = query(
+                collection(db, 'users'),
+                where('isCreator', '==', true),
+                where('creatorStatus', '==', 'approved'),
+                orderBy('followerCount', 'desc'),
+                limit(6)
+            );
+
+            const snapshot = await getDocs(creatorsQuery);
+            
+            const creatorsData = snapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    name: data.displayName || data.username || 'Anonymous',
+                    avatar: data.photoURL || '/logo192.png',
+                    likes: formatNumber(data.totalLikes || 0),
+                    followers: formatNumber(data.followerCount || 0),
+                    isVerified: data.isVerified || false
+                };
+            });
+
+            setFeaturedUsers(creatorsData);
+        } catch (error) {
+            console.error('Error loading featured creators:', error);
+            // Fallback to empty array if error
+            setFeaturedUsers([]);
+        }
+    };
+
+    // Format number to K format (e.g., 1000 -> 1K)
+    const formatNumber = (num) => {
+        if (num >= 1000000) {
+            return (num / 1000000).toFixed(1) + 'M';
+        } else if (num >= 1000) {
+            return (num / 1000).toFixed(1) + 'K';
+        }
+        return num.toString();
+    };
 
     const loadFeaturedPickups = async () => {
         try {
