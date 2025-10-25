@@ -117,6 +117,7 @@ const FeaturedAdminPage = () => {
                             title: postData.title || postData.explanation || 'Untitled',
                             duration: postData.duration || '00:00',
                             thumbnail: postData.thumbnailUrl || postData.files?.[0]?.thumbnailUrl || '/genre-1.png',
+                            files: postData.files || [],
                             user: {
                                 id: postData.userId || postData.uid,
                                 name: postData.userName || 'Anonymous',
@@ -359,23 +360,61 @@ const FeaturedAdminPage = () => {
                             >
                                 {/* サムネイル */}
                                 <div className="relative aspect-square overflow-hidden">
-                                    <motion.img
-                                        src={thumbnailUrl}
-                                        alt={post.title}
-                                        className="w-full h-full object-cover"
-                                        animate={{ 
-                                            scale: [1, 1.05, 1],
-                                            x: [0, -5, 0],
-                                            y: [0, 3, 0]
-                                        }}
-                                        transition={{ 
-                                            duration: 8,
-                                            repeat: Infinity,
-                                            ease: "easeInOut",
-                                            delay: index * 0.2
-                                        }}
-                                        whileHover={{ scale: 1.15 }}
-                                    />
+                                    {(() => {
+                                        const firstFile = post.files?.[0];
+                                        const isVideo = firstFile?.type?.includes('video') || firstFile?.resourceType === 'video';
+                                        
+                                        if (isVideo && firstFile?.url) {
+                                            const proxyUrl = firstFile.url.includes('replit-objstore')
+                                                ? `/api/proxy/public/${firstFile.url.split('/public/')[1]}`
+                                                : firstFile.url;
+                                            
+                                            return (
+                                                <motion.video
+                                                    src={proxyUrl}
+                                                    className="w-full h-full object-cover"
+                                                    muted
+                                                    playsInline
+                                                    preload="metadata"
+                                                    onLoadedData={(e) => {
+                                                        e.target.currentTime = 0.1;
+                                                    }}
+                                                    animate={{ 
+                                                        scale: [1, 1.05, 1],
+                                                        x: [0, -5, 0],
+                                                        y: [0, 3, 0]
+                                                    }}
+                                                    transition={{ 
+                                                        duration: 8,
+                                                        repeat: Infinity,
+                                                        ease: "easeInOut",
+                                                        delay: index * 0.2
+                                                    }}
+                                                    whileHover={{ scale: 1.15 }}
+                                                />
+                                            );
+                                        }
+                                        
+                                        return (
+                                            <motion.img
+                                                src={thumbnailUrl}
+                                                alt={post.title}
+                                                className="w-full h-full object-cover"
+                                                animate={{ 
+                                                    scale: [1, 1.05, 1],
+                                                    x: [0, -5, 0],
+                                                    y: [0, 3, 0]
+                                                }}
+                                                transition={{ 
+                                                    duration: 8,
+                                                    repeat: Infinity,
+                                                    ease: "easeInOut",
+                                                    delay: index * 0.2
+                                                }}
+                                                whileHover={{ scale: 1.15 }}
+                                            />
+                                        );
+                                    })()}
                                     
                                     {/* ランキングバッジ */}
                                     <motion.div 
