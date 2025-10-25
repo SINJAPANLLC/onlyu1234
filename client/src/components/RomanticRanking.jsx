@@ -31,20 +31,46 @@ const Ranking = () => {
         e.stopPropagation();
         const wasLiked = localLikedPosts.has(postId);
         
+        // ローカルステートを更新
         setLocalLikedPosts(prev => {
             const newSet = new Set(prev);
             if (newSet.has(postId)) {
                 newSet.delete(postId);
-                updateLikedCount(-1);
             } else {
                 newSet.add(postId);
-                updateLikedCount(1);
             }
             return newSet;
         });
         
+        // 投稿データのいいね数を更新
+        setPosts(prevPosts => 
+            prevPosts.map(post => 
+                post.id === postId 
+                    ? { ...post, likes: wasLiked ? post.likes - 1 : post.likes + 1 }
+                    : post
+            )
+        );
+        
+        // 統計を更新
+        updateLikedCount(wasLiked ? -1 : 1);
+        
+        // Firestoreに保存
         toggleLike(postId).catch(error => {
             console.error('いいねの切り替えでエラーが発生しました:', error);
+            // エラーの場合は元に戻す
+            setLocalLikedPosts(prev => {
+                const newSet = new Set(prev);
+                if (wasLiked) newSet.add(postId);
+                else newSet.delete(postId);
+                return newSet;
+            });
+            setPosts(prevPosts => 
+                prevPosts.map(post => 
+                    post.id === postId 
+                        ? { ...post, likes: wasLiked ? post.likes + 1 : post.likes - 1 }
+                        : post
+                )
+            );
             updateLikedCount(wasLiked ? 1 : -1);
         });
     };
@@ -53,20 +79,46 @@ const Ranking = () => {
         e.stopPropagation();
         const wasSaved = localSavedPosts.has(postId);
         
+        // ローカルステートを更新
         setLocalSavedPosts(prev => {
             const newSet = new Set(prev);
             if (newSet.has(postId)) {
                 newSet.delete(postId);
-                updateSavedCount(-1);
             } else {
                 newSet.add(postId);
-                updateSavedCount(1);
             }
             return newSet;
         });
         
+        // 投稿データのブックマーク数を更新
+        setPosts(prevPosts => 
+            prevPosts.map(post => 
+                post.id === postId 
+                    ? { ...post, bookmarks: wasSaved ? post.bookmarks - 1 : post.bookmarks + 1 }
+                    : post
+            )
+        );
+        
+        // 統計を更新
+        updateSavedCount(wasSaved ? -1 : 1);
+        
+        // Firestoreに保存
         toggleSave(postId).catch(error => {
             console.error('保存の切り替えでエラーが発生しました:', error);
+            // エラーの場合は元に戻す
+            setLocalSavedPosts(prev => {
+                const newSet = new Set(prev);
+                if (wasSaved) newSet.add(postId);
+                else newSet.delete(postId);
+                return newSet;
+            });
+            setPosts(prevPosts => 
+                prevPosts.map(post => 
+                    post.id === postId 
+                        ? { ...post, bookmarks: wasSaved ? post.bookmarks + 1 : post.bookmarks - 1 }
+                        : post
+                )
+            );
             updateSavedCount(wasSaved ? 1 : -1);
         });
     };
