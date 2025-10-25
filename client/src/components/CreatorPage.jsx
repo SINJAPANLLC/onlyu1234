@@ -20,44 +20,9 @@ const CreatorPage = () => {
     const creators = [
         {
             id: 1,
-            name: "Jukiya",
-            likes: "33K",
-            followers: "25.3K",
-            isVerified: true,
-        },
-        {
-            id: 2,
-            name: "The daily life of a secret account boy",
-            likes: "64.6K",
-            followers: "101.6K",
-            isVerified: true,
-        },
-        {
-            id: 3,
-            name: "Male -YUU- NTR with a boyfriend, a married...",
-            likes: "56.0K",
-            followers: "106.3K",
-            isVerified: true,
-        },
-        {
-            id: 4,
-            name: "👑👑Secret Account Japan👑👑",
-            likes: "254.4K",
-            followers: "379.2K",
-            isVerified: true,
-        },
-        {
-            id: 5,
-            name: "SNAPTOKYO",
-            likes: "186.8K",
-            followers: "229.1K",
-            isVerified: true,
-        },
-        {
-            id: 6,
-            name: "Squirting Rurutan🧊",
-            likes: "16.7K",
-            followers: "118.5K",
+            name: "美咲ちゃん",
+            likes: "128.5K",
+            followers: "245.3K",
             isVerified: true,
         }
     ];

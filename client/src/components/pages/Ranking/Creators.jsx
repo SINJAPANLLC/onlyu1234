@@ -82,8 +82,7 @@ const Creator = ({ activeTimeFilter }) => {
         }
     };
 
-    // Raw creator data by time period (unsorted)
-    // TODO: Replace with Firestore data from approved creators
+    // Sample creator data
     const creatorsDataRaw = {
         Daily: [
             {
@@ -100,66 +99,6 @@ const Creator = ({ activeTimeFilter }) => {
                 posts: "45",
                 recommendation: "💙 見放題プラン 💙",
                 purchaseAmount: 85000
-            },
-            {
-                id: 2,
-                name: "とうま【痩イキ オイルマッサージ】",
-                avatar: creatorImg2,
-                backgroundImage: creatorImg2,
-                followers: "24.1K",
-                likes: "27.1K",
-                description: "痩イキ オイルマッサージの専門家",
-                isVerified: false,
-                plan: "マッサージプラン",
-                planPrice: "¥8,980",
-                posts: "67",
-                recommendation: "💆 マッサージプラン 💆",
-                purchaseAmount: 72000
-            },
-            {
-                id: 3,
-                name: "完全サロンの秘密_ALL単品",
-                avatar: creatorImg3,
-                backgroundImage: creatorImg3,
-                followers: "10.3K",
-                likes: "7.2K",
-                description: "大人の魅力をお届けします",
-                isVerified: true,
-                plan: "プレミアムプラン",
-                planPrice: "¥9,980",
-                posts: "89",
-                recommendation: "🌸 プレミアムプラン 🌸",
-                purchaseAmount: 65000
-            },
-            {
-                id: 4,
-                name: "美魚spasm 🌸",
-                avatar: creatorImg4,
-                backgroundImage: creatorImg4,
-                followers: "23.7K",
-                likes: "18.0K",
-                description: "可愛いコスプレ配信♪",
-                isVerified: true,
-                plan: "コスプレプラン",
-                planPrice: "¥5,980",
-                posts: "123",
-                recommendation: "👗 コスプレプラン 👗",
-                purchaseAmount: 58000
-            },
-            {
-                id: 5,
-                name: "SNAPTOKYO【スナップトーキョー】",
-                avatar: creatorImg5,
-                backgroundImage: creatorImg5,
-                followers: "18.1K",
-                likes: "25.4K",
-                description: "楽しいチャット配信中！",
-                isVerified: false,
-                plan: "チャットプラン",
-                planPrice: "¥3,980",
-                posts: "234",
-                recommendation: "💬 チャットプラン 💬",
-                purchaseAmount: 52000
             }
         ],
         Weekly: [
@@ -177,66 +116,6 @@ const Creator = ({ activeTimeFilter }) => {
                 posts: "45",
                 recommendation: "💙 見放題プラン 💙",
                 purchaseAmount: 425000
-            },
-            {
-                id: 6,
-                name: "癒しのゆりか",
-                avatar: creatorImg6,
-                backgroundImage: creatorImg6,
-                followers: "18.3K",
-                likes: "22.5K",
-                description: "癒しのマッサージをお届け",
-                isVerified: true,
-                plan: "マッサージプラン",
-                planPrice: "¥7,980",
-                posts: "56",
-                recommendation: "💆 マッサージプラン 💆",
-                purchaseAmount: 385000
-            },
-            {
-                id: 7,
-                name: "リラックス★みお",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "15.7K",
-                likes: "19.2K",
-                description: "リラックスタイムをお届け",
-                isVerified: false,
-                plan: "リラックスプラン",
-                planPrice: "¥6,480",
-                posts: "78",
-                recommendation: "✨ リラックスプラン ✨",
-                purchaseAmount: 342000
-            },
-            {
-                id: 2,
-                name: "とうま【痩イキ オイルマッサージ】",
-                avatar: creatorImg2,
-                backgroundImage: creatorImg2,
-                followers: "24.1K",
-                likes: "27.1K",
-                description: "痩イキ オイルマッサージの専門家",
-                isVerified: false,
-                plan: "マッサージプラン",
-                planPrice: "¥8,980",
-                posts: "67",
-                recommendation: "💆 マッサージプラン 💆",
-                purchaseAmount: 298000
-            },
-            {
-                id: 8,
-                name: "大人の時間★あい",
-                avatar: creatorImg2,
-                backgroundImage: creatorImg2,
-                followers: "16.8K",
-                likes: "31.2K",
-                description: "大人の時間をお楽しみください",
-                isVerified: true,
-                plan: "プレミアムプラン",
-                planPrice: "¥9,980",
-                posts: "92",
-                recommendation: "🌸 プレミアムプラン 🌸",
-                purchaseAmount: 265000
             }
         ],
         Monthly: [
@@ -254,66 +133,6 @@ const Creator = ({ activeTimeFilter }) => {
                 posts: "45",
                 recommendation: "💙 見放題プラン 💙",
                 purchaseAmount: 1825000
-            },
-            {
-                id: 4,
-                name: "美魚spasm 🌸",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "23.7K",
-                likes: "18.0K",
-                description: "可愛いコスプレ配信♪",
-                isVerified: true,
-                plan: "コスプレプラン",
-                planPrice: "¥5,980",
-                posts: "123",
-                recommendation: "👗 コスプレプラン 👗",
-                purchaseAmount: 1562000
-            },
-            {
-                id: 5,
-                name: "SNAPTOKYO【スナップトーキョー】",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "18.1K",
-                likes: "25.4K",
-                description: "楽しいチャット配信中！",
-                isVerified: false,
-                plan: "チャットプラン",
-                planPrice: "¥3,980",
-                posts: "234",
-                recommendation: "💬 チャットプラン 💬",
-                purchaseAmount: 1328000
-            },
-            {
-                id: 10,
-                name: "アニメ★かな",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "14.6K",
-                likes: "42.1K",
-                description: "アニメコスプレ配信",
-                isVerified: true,
-                plan: "コスプレプラン",
-                planPrice: "¥6,480",
-                posts: "156",
-                recommendation: "🎀 コスプレプラン 🎀",
-                purchaseAmount: 1185000
-            },
-            {
-                id: 2,
-                name: "とうま【痩イキ オイルマッサージ】",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "24.1K",
-                likes: "27.1K",
-                description: "痩イキ オイルマッサージの専門家",
-                isVerified: false,
-                plan: "マッサージプラン",
-                planPrice: "¥8,980",
-                posts: "67",
-                recommendation: "💆 マッサージプラン 💆",
-                purchaseAmount: 982000
             }
         ],
         AllTime: [
@@ -331,78 +150,14 @@ const Creator = ({ activeTimeFilter }) => {
                 posts: "45",
                 recommendation: "💙 見放題プラン 💙",
                 purchaseAmount: 8950000
-            },
-            {
-                id: 4,
-                name: "美魚spasm 🌸",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "23.7K",
-                likes: "18.0K",
-                description: "可愛いコスプレ配信♪",
-                isVerified: true,
-                plan: "コスプレプラン",
-                planPrice: "¥5,980",
-                posts: "123",
-                recommendation: "👗 コスプレプラン 👗",
-                purchaseAmount: 7285000
-            },
-            {
-                id: 2,
-                name: "とうま【痩イキ オイルマッサージ】",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "24.1K",
-                likes: "27.1K",
-                description: "痩イキ オイルマッサージの専門家",
-                isVerified: false,
-                plan: "マッサージプラン",
-                planPrice: "¥8,980",
-                posts: "67",
-                recommendation: "💆 マッサージプラン 💆",
-                purchaseAmount: 6420000
-            },
-            {
-                id: 5,
-                name: "SNAPTOKYO【スナップトーキョー】",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "18.1K",
-                likes: "25.4K",
-                description: "楽しいチャット配信中！",
-                isVerified: false,
-                plan: "チャットプラン",
-                planPrice: "¥3,980",
-                posts: "234",
-                recommendation: "💬 チャットプラン 💬",
-                purchaseAmount: 5875000
-            },
-            {
-                id: 12,
-                name: "おしゃべり★なな",
-                avatar: creatorImg1,
-                backgroundImage: creatorImg1,
-                followers: "19.3K",
-                likes: "54.7K",
-                description: "おしゃべりが大好き！",
-                isVerified: true,
-                plan: "チャットプラン",
-                planPrice: "¥4,280",
-                posts: "198",
-                recommendation: "💬 チャットプラン 💬",
-                purchaseAmount: 4920000
             }
         ]
     };
 
     // Sort creators by purchaseAmount (highest first) and add rank
     const sortedCreators = useMemo(() => {
-        // Return empty array until approved creators exist in Firestore
-        return [];
-        
-        // Original logic (commented out):
-        // const creators = [...(creatorsDataRaw[activeTimeFilter] || [])];
-        // return creators.sort((a, b) => b.purchaseAmount - a.purchaseAmount);
+        const creators = [...(creatorsDataRaw[activeTimeFilter] || [])];
+        return creators.sort((a, b) => b.purchaseAmount - a.purchaseAmount);
     }, [activeTimeFilter]);
 
     const topCreator = sortedCreators[0];
