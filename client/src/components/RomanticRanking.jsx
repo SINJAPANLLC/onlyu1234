@@ -331,23 +331,33 @@ const Ranking = () => {
                             data-testid={`ranking-card-${post.id}`}
                         >
                             {/* サムネイル */}
-                            <div className="relative aspect-square overflow-hidden">
-                                <motion.img
-                                    src={post.thumbnail}
-                                    alt={post.title}
-                                    className="w-full h-full object-cover"
-                                    animate={{ 
-                                        scale: [1, 1.05, 1],
-                                        x: [0, 5, 0],
-                                        y: [0, -3, 0]
-                                    }}
-                                    transition={{ 
-                                        duration: 8,
-                                        repeat: Infinity,
-                                        ease: "easeInOut"
-                                    }}
-                                    whileHover={{ scale: 1.15 }}
-                                />
+                            <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-pink-50 to-pink-100">
+                                {post.thumbnail && !post.thumbnail.endsWith('.mp4') ? (
+                                    <motion.img
+                                        src={post.thumbnail}
+                                        alt={post.title}
+                                        className="w-full h-full object-cover"
+                                        animate={{ 
+                                            scale: [1, 1.05, 1],
+                                            x: [0, 5, 0],
+                                            y: [0, -3, 0]
+                                        }}
+                                        transition={{ 
+                                            duration: 8,
+                                            repeat: Infinity,
+                                            ease: "easeInOut"
+                                        }}
+                                        whileHover={{ scale: 1.15 }}
+                                    />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-pink-100 to-pink-200">
+                                        <img 
+                                            src="/genre-1.png" 
+                                            alt={post.title}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </div>
+                                )}
                                 
                                 {/* ランキングバッジ */}
                                 <motion.div 
