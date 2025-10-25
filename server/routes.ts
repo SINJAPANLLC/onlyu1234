@@ -247,101 +247,210 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all featured pickups with post details
-  app.get("/api/featured-pickup", (_req, res) => {
-    const pickupsWithDetails = featuredPickups
-      .map(pickup => {
-        const post = mockPostsDatabase[pickup.postId];
-        if (!post) return null;
-        return {
-          ...pickup,
-          post
-        };
-      })
-      .filter(item => item !== null)
-      .sort((a, b) => a.position - b.position);
-    
-    res.json(pickupsWithDetails);
+  app.get("/api/featured-pickup", async (_req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      
+      // Firestoreからピックアップを取得
+      const pickupsSnapshot = await firestore
+        .collection('featuredPickups')
+        .where('isActive', '==', true)
+        .orderBy('position', 'asc')
+        .get();
+      
+      if (pickupsSnapshot.empty) {
+        return res.json([]);
+      }
+
+      // 投稿データを並行取得
+      const pickupsWithDetails = await Promise.all(
+        pickupsSnapshot.docs.map(async (doc) => {
+          const pickupData = doc.data();
+          const postId = pickupData.postId;
+          
+          // Firestoreから投稿データを取得
+          const postDoc = await firestore.collection('posts').doc(postId).get();
+          
+          if (!postDoc.exists) {
+            return null;
+          }
+          
+          const postData = postDoc.data();
+          
+          return {
+            id: doc.id,
+            postId: pickupData.postId,
+            position: pickupData.position,
+            createdAt: pickupData.createdAt,
+            addedBy: pickupData.addedBy,
+            post: {
+              id: postDoc.id,
+              title: postData.title || postData.explanation || 'Untitled',
+              duration: postData.duration || '00:00',
+              thumbnail: postData.thumbnailUrl || postData.files?.[0]?.thumbnailUrl || '/genre-1.png',
+              userId: postData.userId,
+              userName: postData.userName || 'Anonymous',
+              userAvatar: postData.userAvatar || '/logo192.png',
+              userFollowers: postData.userFollowers || 0,
+              likes: postData.likes || 0,
+              bookmarks: postData.bookmarks || 0,
+              createdAt: postData.createdAt,
+              isNew: postData.isNew !== false
+            }
+          };
+        })
+      );
+
+      const validPickups = pickupsWithDetails.filter(item => item !== null);
+      res.json(validPickups);
+    } catch (error) {
+      console.error('Error fetching featured pickups:', error);
+      res.status(500).json({ error: 'Failed to fetch featured pickups' });
+    }
   });
 
   // Add a post to featured pickup
-  app.post("/api/featured-pickup", (req, res) => {
-    const { postId, position } = req.body;
+  app.post("/api/featured-pickup", async (req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      const { postId, position } = req.body;
 
-    if (!postId) {
-      return res.status(400).json({ error: "Post ID is required" });
+      if (!postId) {
+        return res.status(400).json({ error: "Post ID is required" });
+      }
+
+      // Check if post exists in Firestore
+      const postDoc = await firestore.collection('posts').doc(postId).get();
+      if (!postDoc.exists) {
+        return res.status(404).json({ error: "Post not found" });
+      }
+
+      // Check if post already exists in featured pickup
+      const existingPickup = await firestore
+        .collection('featuredPickups')
+        .where('postId', '==', postId)
+        .where('isActive', '==', true)
+        .get();
+      
+      if (!existingPickup.empty) {
+        return res.status(400).json({ error: "Post already in featured pickup" });
+      }
+
+      // Get current maximum position
+      const pickupsSnapshot = await firestore
+        .collection('featuredPickups')
+        .where('isActive', '==', true)
+        .orderBy('position', 'desc')
+        .limit(1)
+        .get();
+      
+      const maxPosition = pickupsSnapshot.empty ? 0 : pickupsSnapshot.docs[0].data().position;
+
+      const newPickup = {
+        postId,
+        position: position || maxPosition + 1,
+        createdAt: new Date(),
+        addedBy: 'admin',
+        isActive: true
+      };
+
+      const docRef = await firestore.collection('featuredPickups').add(newPickup);
+      
+      res.status(201).json({ id: docRef.id, ...newPickup });
+    } catch (error) {
+      console.error('Error adding featured pickup:', error);
+      res.status(500).json({ error: 'Failed to add featured pickup' });
     }
-
-    // Check if post already exists in featured pickup
-    const existingPickup = featuredPickups.find(p => p.postId === postId);
-    if (existingPickup) {
-      return res.status(400).json({ error: "Post already in featured pickup" });
-    }
-
-    const newPickup = {
-      id: Date.now().toString(),
-      postId,
-      position: position || featuredPickups.length + 1,
-      createdAt: new Date().toISOString(),
-      addedBy: 'admin' // In production, use actual admin user ID
-    };
-
-    featuredPickups.push(newPickup);
-    
-    res.status(201).json(newPickup);
   });
 
   // Update featured pickup position
-  app.patch("/api/featured-pickup/:id", (req, res) => {
-    const { id } = req.params;
-    const { position } = req.body;
-    
-    const pickup = featuredPickups.find(p => p.id === id);
-    
-    if (!pickup) {
-      return res.status(404).json({ error: "Featured pickup not found" });
-    }
+  app.patch("/api/featured-pickup/:id", async (req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      const { id } = req.params;
+      const { position } = req.body;
+      
+      const pickupRef = firestore.collection('featuredPickups').doc(id);
+      const pickupDoc = await pickupRef.get();
+      
+      if (!pickupDoc.exists) {
+        return res.status(404).json({ error: "Featured pickup not found" });
+      }
 
-    if (position !== undefined) {
-      pickup.position = position;
+      const updateData: any = {};
+      if (position !== undefined) {
+        updateData.position = position;
+      }
+      
+      await pickupRef.update(updateData);
+      
+      const updatedDoc = await pickupRef.get();
+      res.json({ id: updatedDoc.id, ...updatedDoc.data() });
+    } catch (error) {
+      console.error('Error updating featured pickup:', error);
+      res.status(500).json({ error: 'Failed to update featured pickup' });
     }
-    
-    res.json(pickup);
   });
 
   // Reorder featured pickups
-  app.patch("/api/featured-pickup/reorder", (req, res) => {
-    const { pickupIds } = req.body;
-    
-    if (!Array.isArray(pickupIds)) {
-      return res.status(400).json({ error: "pickupIds must be an array" });
-    }
-
-    pickupIds.forEach((id, index) => {
-      const pickup = featuredPickups.find(p => p.id === id);
-      if (pickup) {
-        pickup.position = index + 1;
+  app.patch("/api/featured-pickup/reorder", async (req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      const { pickupIds } = req.body;
+      
+      if (!Array.isArray(pickupIds)) {
+        return res.status(400).json({ error: "pickupIds must be an array" });
       }
-    });
-    
-    res.json(featuredPickups.sort((a, b) => a.position - b.position));
+
+      // Update positions in batch
+      const batch = firestore.batch();
+      pickupIds.forEach((id, index) => {
+        const pickupRef = firestore.collection('featuredPickups').doc(id);
+        batch.update(pickupRef, { position: index + 1 });
+      });
+      
+      await batch.commit();
+      
+      // Fetch updated pickups
+      const pickupsSnapshot = await firestore
+        .collection('featuredPickups')
+        .where('isActive', '==', true)
+        .orderBy('position', 'asc')
+        .get();
+      
+      const pickups = pickupsSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      
+      res.json(pickups);
+    } catch (error) {
+      console.error('Error reordering featured pickups:', error);
+      res.status(500).json({ error: 'Failed to reorder featured pickups' });
+    }
   });
 
   // Delete a featured pickup
-  app.delete("/api/featured-pickup/:id", (req, res) => {
-    const { id} = req.params;
-    const index = featuredPickups.findIndex(p => p.id === id);
-    
-    if (index === -1) {
-      return res.status(404).json({ error: "Featured pickup not found" });
-    }
+  app.delete("/api/featured-pickup/:id", async (req, res) => {
+    try {
+      const { firestore } = await import('./firebase');
+      const { id } = req.params;
+      
+      const pickupRef = firestore.collection('featuredPickups').doc(id);
+      const pickupDoc = await pickupRef.get();
+      
+      if (!pickupDoc.exists) {
+        return res.status(404).json({ error: "Featured pickup not found" });
+      }
 
-    featuredPickups.splice(index, 1);
-    
-    // Reorder remaining pickups
-    featuredPickups.sort((a, b) => a.position - b.position)
-      .forEach((p, i) => p.position = i + 1);
-    
-    res.json({ message: "Featured pickup deleted successfully" });
+      // Soft delete by setting isActive to false
+      await pickupRef.update({ isActive: false });
+      
+      res.json({ message: "Featured pickup deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting featured pickup:', error);
+      res.status(500).json({ error: 'Failed to delete featured pickup' });
+    }
   });
 
   // Object Storage Routes
