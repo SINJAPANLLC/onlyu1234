@@ -333,6 +333,7 @@ const Ranking = () => {
                             {/* サムネイル */}
                             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-pink-50 to-pink-100">
                                 {post.thumbnail && !post.thumbnail.endsWith('.mp4') ? (
+                                    // 画像サムネイルの場合
                                     <motion.img
                                         src={post.thumbnail}
                                         alt={post.title}
@@ -349,7 +350,17 @@ const Ranking = () => {
                                         }}
                                         whileHover={{ scale: 1.15 }}
                                     />
+                                ) : post.thumbnail && post.thumbnail.endsWith('.mp4') ? (
+                                    // 動画ファイルの場合、最初のフレームを表示
+                                    <video
+                                        src={post.thumbnail}
+                                        className="w-full h-full object-cover"
+                                        preload="metadata"
+                                        muted
+                                        playsInline
+                                    />
                                 ) : (
+                                    // サムネイルがない場合
                                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-pink-100 to-pink-200">
                                         <img 
                                             src="/genre-1.png" 
