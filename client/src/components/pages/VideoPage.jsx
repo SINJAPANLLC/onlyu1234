@@ -818,7 +818,7 @@ const VideoPage = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.6 }}
                         >
-                            {videoData.tags.map((tag, index) => (
+                            {(videoData?.tags || videoData?.genres || []).map((tag, index) => (
                                 <motion.span
                                     key={tag}
                                     className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-[10px] rounded border border-white/30"
