@@ -123,6 +123,26 @@ const Ranking = () => {
         });
     };
 
+    // URLをプロキシURLに変換する関数
+    const convertToProxyUrl = (url) => {
+        if (!url) return null;
+        
+        // すでにプロキシURLの場合はそのまま返す
+        if (url.startsWith('/api/proxy/')) return url;
+        
+        // Google Cloud Storage URLをプロキシURLに変換
+        if (url.includes('storage.googleapis.com')) {
+            const match = url.match(/\/([^/]+)\/(.*)/);
+            if (match && match[2]) {
+                const folder = match[2].startsWith('.private/') ? '.private' : 'public';
+                const fileName = match[2].replace(/^(\.private\/|public\/)/, '');
+                return `/api/proxy/${folder}/${fileName}`;
+            }
+        }
+        
+        return url;
+    };
+
     // 新しさボーナスを計算する関数
     const calculateFreshnessBonus = (timestamp) => {
         if (!timestamp) return 0;
@@ -164,6 +184,10 @@ const Ranking = () => {
                     // 新しさボーナスを計算
                     const freshnessBonus = calculateFreshnessBonus(data.createdAt);
                     
+                    // サムネイルURLを取得してプロキシURLに変換
+                    const originalThumbnail = data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null;
+                    const proxyThumbnail = convertToProxyUrl(originalThumbnail);
+                    
                     // 投稿データを整形
                     fetchedPosts.push({
                         id: doc.id,
@@ -171,7 +195,7 @@ const Ranking = () => {
                         likes: data.likes || 0,
                         bookmarks: data.bookmarks || 0,
                         duration: data.duration || '00:00',
-                        thumbnail: data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null,
+                        thumbnail: proxyThumbnail,
                         user: {
                             id: data.userId,
                             name: data.userName || '匿名',
