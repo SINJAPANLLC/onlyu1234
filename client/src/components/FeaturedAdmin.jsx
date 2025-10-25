@@ -344,7 +344,9 @@ const FeaturedAdminPage = () => {
                     className="grid grid-cols-2 gap-4"
                 >
                     {featuredPosts.map((post, index) => {
-                        const thumbnailUrl = post.thumbnail || thumbnailImages[index % thumbnailImages.length];
+                        // 動画ファイル（.mp4など）の場合はデフォルト画像を使用
+                        const isVideoFile = post.thumbnail?.toLowerCase().endsWith('.mp4') || post.thumbnail?.toLowerCase().endsWith('.mov') || post.thumbnail?.toLowerCase().endsWith('.avi');
+                        const thumbnailUrl = (post.thumbnail && !isVideoFile) ? post.thumbnail : thumbnailImages[index % thumbnailImages.length];
                         
                         return (
                             <motion.div
