@@ -185,10 +185,10 @@ const EditProfilePage = () => {
 
         const data = await response.json();
         
-        // 相対パスをフルURLに変換
-        const fullUrl = data.url.startsWith('http') 
-            ? data.url 
-            : `${window.location.origin}${data.url}`;
+        // /objects/xxx.png → /api/proxy/public/xxx.png に変換
+        const filename = data.url.split('/').pop();
+        const proxyUrl = `/api/proxy/${folder}/${filename}`;
+        const fullUrl = `${window.location.origin}${proxyUrl}`;
         
         return fullUrl;
     };
@@ -398,7 +398,9 @@ const EditProfilePage = () => {
                     <div className="flex items-center space-x-4 mb-6">
                         <div className="relative">
                             <img
-                                src={avatar}
+                                src={avatar.includes('data:') || avatar.includes('http') 
+                                    ? avatar 
+                                    : `/api/proxy/public/${avatar.split('/').pop()}`}
                                 alt="Avatar"
                                 className="w-20 h-20 rounded-full object-cover border-2 border-pink-200 shadow-md"
                                 data-testid="img-avatar-preview"
@@ -424,7 +426,9 @@ const EditProfilePage = () => {
                         <h3 className="font-bold text-pink-900">カバー画像</h3>
                         <div className="relative">
                             <img
-                                src={coverImage}
+                                src={coverImage.includes('data:') || coverImage.includes('http') 
+                                    ? coverImage 
+                                    : `/api/proxy/public/${coverImage.split('/').pop()}`}
                                 alt="Cover"
                                 className="w-full h-32 object-cover rounded-lg border-2 border-pink-100"
                                 data-testid="img-cover-preview"
