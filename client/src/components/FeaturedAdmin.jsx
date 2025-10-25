@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Star, Bookmark, UserPlus, Check } from 'lucide-react';
 import { t } from 'i18next';
+import { useNavigate } from 'react-router-dom';
 import { db } from '../firebase';
 import { collection, query, where, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 
 const FeaturedAdminPage = () => {
+    const navigate = useNavigate();
     const [likedPosts, setLikedPosts] = useState(new Set());
     const [bookmarkedPosts, setBookmarkedPosts] = useState(new Set());
     const [followedUsers, setFollowedUsers] = useState(new Set());
@@ -111,10 +113,12 @@ const FeaturedAdminPage = () => {
                         
                         return {
                             id: postSnap.id,
+                            userId: postData.userId || postData.uid,
                             title: postData.title || postData.explanation || 'Untitled',
                             duration: postData.duration || '00:00',
                             thumbnail: postData.thumbnailUrl || postData.files?.[0]?.thumbnailUrl || '/genre-1.png',
                             user: {
+                                id: postData.userId || postData.uid,
                                 name: postData.userName || 'Anonymous',
                                 avatar: postData.userAvatar || '/logo192.png',
                                 timeAgo: timeAgo,
@@ -428,11 +432,28 @@ const FeaturedAdminPage = () => {
                                         <img
                                             src={post.user.avatar}
                                             alt={post.user.name}
-                                            className="w-6 h-6 rounded-full mr-2 object-cover"
+                                            className="w-6 h-6 rounded-full mr-2 object-cover cursor-pointer hover:opacity-80 transition-opacity"
                                             data-testid={`avatar-${post.id}`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (post.user.id || post.userId) {
+                                                    navigate(`/profile/${post.user.id || post.userId}`);
+                                                }
+                                            }}
                                         />
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-xs text-gray-600 truncate" data-testid={`username-${post.id}`}>{post.user.name}</p>
+                                            <p 
+                                                className="text-xs text-gray-600 truncate cursor-pointer hover:text-pink-500 transition-colors" 
+                                                data-testid={`username-${post.id}`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    if (post.user.id || post.userId) {
+                                                        navigate(`/profile/${post.user.id || post.userId}`);
+                                                    }
+                                                }}
+                                            >
+                                                {post.user.name}
+                                            </p>
                                             <div className="flex items-center gap-1 text-xs text-gray-400">
                                                 <span data-testid={`time-ago-${post.id}`}>{post.user.timeAgo}</span>
                                                 {post.user.followers && (
@@ -508,7 +529,13 @@ const FeaturedAdminPage = () => {
                                     </motion.div>
 
                                     {/* アバターと認証マーク */}
-                                    <div className="relative flex-shrink-0">
+                                    <div 
+                                        className="relative flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/profile/${user.id}`);
+                                        }}
+                                    >
                                         <img
                                             src={avatarUrl}
                                             alt={user.name}
@@ -524,7 +551,14 @@ const FeaturedAdminPage = () => {
 
                                     {/* ユーザー情報 */}
                                     <div className="flex-1 min-w-0">
-                                        <h3 className="font-medium text-gray-800 text-sm truncate mb-0.5 leading-tight" data-testid={`username-user-${user.id}`}>
+                                        <h3 
+                                            className="font-medium text-gray-800 text-sm truncate mb-0.5 leading-tight cursor-pointer hover:text-pink-500 transition-colors" 
+                                            data-testid={`username-user-${user.id}`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                navigate(`/profile/${user.id}`);
+                                            }}
+                                        >
                                             {user.name}
                                         </h3>
 
