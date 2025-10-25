@@ -100,9 +100,27 @@ const UserContentPage = () => {
                     return;
                 }
 
+                // 投稿IDを文字列に変換し、重複を削除、無効な値を除外
+                const validPostIds = [...new Set(
+                    postIds
+                        .map(id => String(id).trim())
+                        .filter(id => id && id !== 'undefined' && id !== 'null')
+                )].slice(0, 10); // 最大10件（Firestoreの制限）
+
+                console.log('🔍 Valid post IDs:', validPostIds);
+
+                if (validPostIds.length === 0) {
+                    setContentData(prev => ({
+                        ...prev,
+                        [activeTab]: []
+                    }));
+                    setLoading(false);
+                    return;
+                }
+
                 // Firestoreから投稿データを取得
                 const postsRef = collection(db, 'posts');
-                const q = query(postsRef, where('__name__', 'in', postIds.slice(0, 10))); // 最大10件
+                const q = query(postsRef, where('__name__', 'in', validPostIds));
                 const querySnapshot = await getDocs(q);
                 
                 const posts = [];
