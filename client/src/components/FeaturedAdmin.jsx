@@ -111,17 +111,36 @@ const FeaturedAdminPage = () => {
                         const postData = postSnap.data();
                         const timeAgo = calculateTimeAgo(postData.createdAt?.toDate() || new Date());
                         
+                        // Fetch user data from users collection
+                        let userAvatar = postData.userAvatar || '/logo192.png';
+                        let userName = postData.userName || 'Anonymous';
+                        const userId = postData.userId || postData.uid;
+                        
+                        if (userId) {
+                            try {
+                                const userRef = doc(db, 'users', userId);
+                                const userSnap = await getDoc(userRef);
+                                if (userSnap.exists()) {
+                                    const userData = userSnap.data();
+                                    userAvatar = userData.photoURL || userData.avatar || userAvatar;
+                                    userName = userData.displayName || userData.username || userName;
+                                }
+                            } catch (userError) {
+                                console.error('Error fetching user data:', userId, userError);
+                            }
+                        }
+                        
                         return {
                             id: postSnap.id,
-                            userId: postData.userId || postData.uid,
+                            userId: userId,
                             title: postData.title || postData.explanation || 'Untitled',
                             duration: postData.duration || '00:00',
                             thumbnail: postData.thumbnailUrl || postData.files?.[0]?.thumbnailUrl || '/genre-1.png',
                             files: postData.files || [],
                             user: {
-                                id: postData.userId || postData.uid,
-                                name: postData.userName || 'Anonymous',
-                                avatar: postData.userAvatar || '/logo192.png',
+                                id: userId,
+                                name: userName,
+                                avatar: userAvatar,
                                 timeAgo: timeAgo,
                                 followers: postData.userFollowers || 0
                             },
