@@ -5,7 +5,7 @@ import { t } from 'i18next';
 import { useNavigate } from 'react-router-dom';
 import { useUserInteractions } from '../hooks/useUserInteractions';
 import { useUserStats } from '../context/UserStatsContext';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 const Ranking = () => {
@@ -233,8 +233,29 @@ const Ranking = () => {
                 // 上位6件のみ表示
                 const topPosts = sortedPosts.slice(0, 6);
                 
+                // 各投稿の投稿者の最新プロフィール情報を取得
+                const postsWithUserInfo = await Promise.all(topPosts.map(async (post) => {
+                    try {
+                        const userDoc = await getDoc(doc(db, 'users', post.user.id));
+                        if (userDoc.exists()) {
+                            const userData = userDoc.data();
+                            return {
+                                ...post,
+                                user: {
+                                    id: post.user.id,
+                                    name: userData.displayName || userData.username || post.user.name,
+                                    avatar: userData.photoURL || userData.avatar || post.user.avatar
+                                }
+                            };
+                        }
+                    } catch (error) {
+                        console.error(`Error fetching user ${post.user.id}:`, error);
+                    }
+                    return post;
+                }));
+                
                 // データがない場合はサンプルデータを1つ表示
-                if (topPosts.length === 0) {
+                if (postsWithUserInfo.length === 0) {
                     const samplePosts = [
                         {
                             id: 'sample_1',
@@ -256,8 +277,8 @@ const Ranking = () => {
                     setPosts(samplePosts);
                     console.log('✅ Showing 1 sample post (no Firestore data)');
                 } else {
-                    console.log(`✅ Fetched ${topPosts.length} ranking posts`);
-                    setPosts(topPosts);
+                    console.log(`✅ Fetched ${postsWithUserInfo.length} ranking posts with user info`);
+                    setPosts(postsWithUserInfo);
                 }
             } catch (error) {
                 console.error('Error fetching ranking posts:', error);
