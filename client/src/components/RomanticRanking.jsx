@@ -16,6 +16,7 @@ const Ranking = () => {
     const [localSavedPosts, setLocalSavedPosts] = useState(new Set());
     const [posts, setPosts] = useState([]);
     const [loadingPosts, setLoadingPosts] = useState(true);
+    const [videoDurations, setVideoDurations] = useState({});
 
     // クリック機能
     const handleVideoClick = (post) => {
@@ -189,18 +190,26 @@ const Ranking = () => {
                     const originalThumbnail = data.files && data.files.length > 0 ? data.files[0].thumbnailUrl : null;
                     const proxyThumbnail = convertToProxyUrl(originalThumbnail);
                     
+                    // 動画の再生時間を取得（filesから取得するか、durationフィールドを使用）
+                    let videoDuration = '00:00';
+                    if (data.files && data.files.length > 0 && data.files[0].duration) {
+                        videoDuration = data.files[0].duration;
+                    } else if (data.duration) {
+                        videoDuration = data.duration;
+                    }
+                    
                     // 投稿データを整形
                     fetchedPosts.push({
                         id: doc.id,
                         title: data.title || 'タイトルなし',
                         likes: data.likes || 0,
                         bookmarks: data.bookmarks || 0,
-                        duration: data.duration || '00:00',
+                        duration: videoDuration,
                         thumbnail: proxyThumbnail,
                         user: {
                             id: data.userId,
                             name: data.userName || '匿名',
-                            avatar: data.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop&crop=face'
+                            avatar: data.userAvatar || null
                         },
                         isNew: calculateIsNew(data.createdAt),
                         postedDate: calculateTimeAgo(data.createdAt),
@@ -279,6 +288,62 @@ const Ranking = () => {
 
         fetchRankingPosts();
     }, []);
+    
+    // 各動画の再生時間を取得
+    useEffect(() => {
+        const loadVideoDurations = async () => {
+            const durations = {};
+            
+            for (const post of posts) {
+                if (post.thumbnail && post.thumbnail.includes('.mp4')) {
+                    try {
+                        const duration = await getVideoDuration(post.thumbnail);
+                        durations[post.id] = formatDuration(duration);
+                    } catch (error) {
+                        console.error(`Error loading duration for ${post.id}:`, error);
+                        durations[post.id] = '00:00';
+                    }
+                } else {
+                    durations[post.id] = '00:00';
+                }
+            }
+            
+            setVideoDurations(durations);
+        };
+        
+        if (posts.length > 0) {
+            loadVideoDurations();
+        }
+    }, [posts]);
+    
+    // 動画の再生時間を取得する関数
+    const getVideoDuration = (videoUrl) => {
+        return new Promise((resolve, reject) => {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            
+            video.onloadedmetadata = () => {
+                resolve(video.duration);
+                video.src = ''; // メモリ解放
+            };
+            
+            video.onerror = () => {
+                reject(new Error('Failed to load video metadata'));
+                video.src = ''; // メモリ解放
+            };
+            
+            video.src = videoUrl;
+        });
+    };
+    
+    // 再生時間をフォーマットする関数
+    const formatDuration = (seconds) => {
+        if (!seconds || isNaN(seconds)) return '00:00';
+        
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    };
 
     // 時間経過を計算する関数
     const calculateTimeAgo = (timestamp) => {
@@ -463,7 +528,7 @@ const Ranking = () => {
                                     transition={{ delay: index * 0.1 + 0.4 }}
                                     className="absolute bottom-2 right-2 bg-black/80 backdrop-blur-sm text-white text-xs px-2 py-1 rounded font-semibold"
                                 >
-                                    {post.duration}
+                                    {videoDurations[post.id] || post.duration}
                                 </motion.div>
                             </div>
 
