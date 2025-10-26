@@ -490,18 +490,36 @@ const FeaturedAdminPage = () => {
 
                                     {/* クリエイター情報 */}
                                     <div className="flex items-center mb-2">
-                                        <img
-                                            src={post.user.avatar}
-                                            alt={post.user.name}
-                                            className="w-6 h-6 rounded-full mr-2 object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                                            data-testid={`avatar-${post.id}`}
+                                        {post.user.avatar ? (
+                                            <img
+                                                src={post.user.avatar}
+                                                alt={post.user.name}
+                                                className="w-6 h-6 rounded-full mr-2 object-cover cursor-pointer hover:opacity-80 transition-opacity ring-1 ring-pink-100"
+                                                data-testid={`avatar-${post.id}`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    if (post.user.id || post.userId) {
+                                                        navigate(`/profile/${post.user.id || post.userId}`);
+                                                    }
+                                                }}
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div 
+                                            className={`w-6 h-6 rounded-full mr-2 bg-gradient-to-br from-pink-400 to-pink-600 items-center justify-center text-white font-bold text-xs cursor-pointer hover:opacity-80 transition-opacity ring-1 ring-pink-100 ${post.user.avatar ? 'hidden' : 'flex'}`}
+                                            style={{ display: post.user.avatar ? 'none' : 'flex' }}
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 if (post.user.id || post.userId) {
                                                     navigate(`/profile/${post.user.id || post.userId}`);
                                                 }
                                             }}
-                                        />
+                                        >
+                                            {post.user.name.charAt(0).toUpperCase()}
+                                        </div>
                                         <div className="flex-1 min-w-0">
                                             <p 
                                                 className="text-xs text-gray-600 truncate cursor-pointer hover:text-pink-500 transition-colors" 
@@ -574,8 +592,6 @@ const FeaturedAdminPage = () => {
                     className="space-y-3"
                 >
                     {featuredUsers.map((user, index) => {
-                        const avatarUrl = thumbnailImages[index % thumbnailImages.length];
-                        
                         return (
                             <motion.div
                                 key={user.id}
@@ -603,12 +619,24 @@ const FeaturedAdminPage = () => {
                                             navigate(`/profile/${user.id}`);
                                         }}
                                     >
-                                        <img
-                                            src={avatarUrl}
-                                            alt={user.name}
-                                            className="w-11 h-11 rounded-full object-cover"
-                                            data-testid={`avatar-user-${user.id}`}
-                                        />
+                                        {user.avatar ? (
+                                            <img
+                                                src={user.avatar}
+                                                alt={user.name}
+                                                className="w-11 h-11 rounded-full object-cover ring-2 ring-pink-100"
+                                                data-testid={`avatar-user-${user.id}`}
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div 
+                                            className={`w-11 h-11 rounded-full bg-gradient-to-br from-pink-400 to-pink-600 items-center justify-center text-white font-bold text-lg ring-2 ring-pink-100 ${user.avatar ? 'hidden' : 'flex'}`}
+                                            style={{ display: user.avatar ? 'none' : 'flex' }}
+                                        >
+                                            {user.name.charAt(0).toUpperCase()}
+                                        </div>
                                         {user.isVerified && (
                                             <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-white" data-testid={`verified-badge-${user.id}`}>
                                                 <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />

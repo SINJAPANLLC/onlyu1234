@@ -236,8 +236,8 @@ const Ranking = () => {
                             thumbnail: '/genre-1.png',
                             user: {
                                 id: '1',
-                                name: '美咲ちゃん',
-                                avatar: '/genre-1.png'
+                                name: 'サンプルユーザー',
+                                avatar: null
                             },
                             isNew: true,
                             postedDate: '3日前',
@@ -263,8 +263,8 @@ const Ranking = () => {
                         thumbnail: '/genre-1.png',
                         user: {
                             id: '1',
-                            name: '美咲ちゃん',
-                            avatar: '/genre-1.png'
+                            name: 'サンプルユーザー',
+                            avatar: null
                         },
                         isNew: true,
                         postedDate: '3日前',
@@ -479,11 +479,23 @@ const Ranking = () => {
                                     className="flex items-center mb-2"
                                     onClick={(e) => handleAccountClick(post, e)}
                                 >
-                                    <img
-                                        src={post.user.avatar}
-                                        alt={post.user.name}
-                                        className="w-6 h-6 rounded-full mr-2 object-cover"
-                                    />
+                                    {post.user.avatar ? (
+                                        <img
+                                            src={post.user.avatar}
+                                            alt={post.user.name}
+                                            className="w-6 h-6 rounded-full mr-2 object-cover ring-1 ring-pink-100"
+                                            onError={(e) => {
+                                                e.target.style.display = 'none';
+                                                e.target.nextSibling.style.display = 'flex';
+                                            }}
+                                        />
+                                    ) : null}
+                                    <div 
+                                        className={`w-6 h-6 rounded-full mr-2 bg-gradient-to-br from-pink-400 to-pink-600 flex items-center justify-center text-white font-bold text-xs ring-1 ring-pink-100 ${post.user.avatar ? 'hidden' : 'flex'}`}
+                                        style={{ display: post.user.avatar ? 'none' : 'flex' }}
+                                    >
+                                        {post.user.name.charAt(0).toUpperCase()}
+                                    </div>
                                     <div className="flex-1 min-w-0">
                                         <p className="text-xs text-gray-600 truncate">{post.user.name}</p>
                                         <p className="text-xs text-gray-400">{post.postedDate}</p>

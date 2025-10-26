@@ -14,13 +14,6 @@ const CreatorPage = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();
     
-    // アバター画像
-    const avatarImages = [
-        '/genre-1.png',
-        '/genre-2.png',
-        '/genre-3.png',
-    ];
-    
     // Firestoreから承認されたクリエイターを取得
     useEffect(() => {
         const fetchCreators = async () => {
@@ -44,7 +37,7 @@ const CreatorPage = () => {
                         likes: formatNumber(data.totalLikes || 0),
                         followers: formatNumber(data.followers || 0),
                         isVerified: data.isCreator && data.creatorStatus === 'approved',
-                        avatar: data.photoURL || data.avatar
+                        avatar: data.photoURL || data.avatar || null
                     });
                 });
                 
@@ -155,8 +148,6 @@ const CreatorPage = () => {
                 <div className="space-y-3">
                     {creators.map((creator, index) => {
                         const isFollowing = followingCreators.has(creator.id);
-                        // 3つの画像を順番に繰り返す
-                        const avatarUrl = avatarImages[index % avatarImages.length];
 
                         return (
                             <motion.div
@@ -181,11 +172,23 @@ const CreatorPage = () => {
                                         className="relative flex-shrink-0 cursor-pointer"
                                         onClick={() => navigate(`/creator-profile/${creator.id}`)}
                                     >
-                                        <img
-                                            src={creator.avatar || avatarUrl}
-                                            alt={creator.name}
-                                            className="w-11 h-11 rounded-full object-cover hover:opacity-80 transition-opacity"
-                                        />
+                                        {creator.avatar ? (
+                                            <img
+                                                src={creator.avatar}
+                                                alt={creator.name}
+                                                className="w-11 h-11 rounded-full object-cover hover:opacity-80 transition-opacity ring-2 ring-pink-100"
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div 
+                                            className={`w-11 h-11 rounded-full bg-gradient-to-br from-pink-400 to-pink-600 flex items-center justify-center text-white font-bold text-lg ring-2 ring-pink-100 ${creator.avatar ? 'hidden' : 'flex'}`}
+                                            style={{ display: creator.avatar ? 'none' : 'flex' }}
+                                        >
+                                            {creator.name.charAt(0).toUpperCase()}
+                                        </div>
                                         {creator.isVerified && (
                                             <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-white">
                                                 <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
