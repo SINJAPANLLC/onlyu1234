@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Crown, Heart, Bookmark } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { db } from '../../../firebase';
+import { collection, query, where, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 import rankingImg1 from '@assets/スクリーンショット 2025-10-08 22.17.14_1760917144953.png';
 import rankingImg2 from '@assets/00035-3167998813_1760917144953.png';
 import rankingImg3 from '@assets/スクリーンショット 2025-10-08 22.23.36_1760917144953.png';
@@ -10,11 +12,13 @@ import rankingImg4 from '@assets/00220-1604543024_0_1760917144953.png';
 import rankingImg5 from '@assets/00021-2650716505_0_1760917144954.jpg';
 import rankingImg6 from '@assets/00465-2336099699_0_1760917144954.jpg';
 
-const RankingPosts = ({ activeTimeFilter = 'Daily' }) => {
+const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) => {
     const [activeTab] = useState('Post');
     const [visibleSection, setVisibleSection] = useState('overall');
     const [likedPosts, setLikedPosts] = useState(new Set());
     const [bookmarkedPosts, setBookmarkedPosts] = useState(new Set());
+    const [rankingPosts, setRankingPosts] = useState([]);
+    const [loading, setLoading] = useState(true);
     const { t } = useTranslation();
     const navigate = useNavigate();
 
@@ -72,6 +76,131 @@ const RankingPosts = ({ activeTimeFilter = 'Daily' }) => {
         const diffInDays = (now - postDate) / (1000 * 60 * 60 * 24);
         return diffInDays <= 3;
     };
+    
+    // URL変換ヘルパー関数
+    const convertToProxyUrl = (url) => {
+        if (!url) return null;
+        if (url.startsWith('/api/proxy/')) return url;
+        if (url.includes('storage.googleapis.com')) {
+            const match = url.match(/\/(public|\.private)\/([^?]+)/);
+            if (match) {
+                const [, folder, filename] = match;
+                return `/api/proxy/${folder}/${filename}`;
+            }
+        }
+        if (url.startsWith('/objects/')) {
+            const filename = url.replace('/objects/', '');
+            return `/api/proxy/public/${filename}`;
+        }
+        return url;
+    };
+    
+    // Fetch ranking posts from Firestore
+    useEffect(() => {
+        const fetchRankingPosts = async () => {
+            try {
+                setLoading(true);
+                
+                // クエリの作成
+                let postsQuery = collection(db, 'posts');
+                let q;
+                
+                // タグでフィルタリング（tagsは配列なのでarray-containsを使用）
+                if (activeTagFilter && activeTagFilter !== 'all') {
+                    q = query(
+                        postsQuery,
+                        where('visibility', '==', 'public'),
+                        where('tags', 'array-contains', activeTagFilter),
+                        orderBy('createdAt', 'desc'),
+                        limit(50)
+                    );
+                } else {
+                    q = query(
+                        postsQuery,
+                        where('visibility', '==', 'public'),
+                        orderBy('createdAt', 'desc'),
+                        limit(50)
+                    );
+                }
+                
+                const querySnapshot = await getDocs(q);
+                const fetchedPosts = [];
+                const userIds = new Set();
+                
+                querySnapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    const thumbnail = data.files && data.files.length > 0 
+                        ? convertToProxyUrl(data.files[0].thumbnailUrl || data.files[0].url)
+                        : null;
+                    
+                    fetchedPosts.push({
+                        id: docSnap.id,
+                        title: data.title || 'タイトルなし',
+                        likes: data.likes || 0,
+                        bookmarks: data.bookmarks || 0,
+                        thumbnail: thumbnail,
+                        userId: data.userId,
+                        userName: data.userName || '匿名',
+                        userAvatar: data.userAvatar || null,
+                        createdAt: data.createdAt ? new Date(data.createdAt.seconds * 1000).toISOString() : new Date().toISOString(),
+                        tags: data.tags || [],
+                        duration: '00:00',
+                        score: (data.likes || 0) + (data.bookmarks || 0)
+                    });
+                    
+                    if (data.userId) {
+                        userIds.add(data.userId);
+                    }
+                });
+                
+                // ユーザー情報を取得
+                const usersMap = {};
+                for (const userId of userIds) {
+                    try {
+                        const userDoc = await getDoc(doc(db, 'users', userId));
+                        if (userDoc.exists()) {
+                            const userData = userDoc.data();
+                            usersMap[userId] = {
+                                userName: userData.displayName || userData.username || '匿名',
+                                userAvatar: convertToProxyUrl(userData.photoURL) || null
+                            };
+                        }
+                    } catch (error) {
+                        console.error('Error fetching user:', error);
+                    }
+                }
+                
+                // ユーザー情報を投稿に統合
+                const postsWithUserInfo = fetchedPosts.map(post => ({
+                    ...post,
+                    creator: usersMap[post.userId]?.userName || post.userName,
+                    userName: usersMap[post.userId]?.userName || post.userName,
+                    userAvatar: usersMap[post.userId]?.userAvatar || post.userAvatar
+                }));
+                
+                // スコアでソート
+                const sortedPosts = postsWithUserInfo.sort((a, b) => b.score - a.score);
+                
+                setRankingPosts(sortedPosts);
+                console.log(`✅ Fetched ${sortedPosts.length} ranking posts with tag filter: ${activeTagFilter}`);
+                
+            } catch (error) {
+                console.error('Error fetching ranking posts:', error);
+                
+                // Firestoreインデックスエラーの場合はユーザーにわかりやすいメッセージを表示
+                if (error.code === 'failed-precondition') {
+                    console.error('❌ Firestore index required. Please create the composite index in Firebase Console.');
+                    console.error('Index needed: Collection: posts, Fields: visibility (ASC), tags (ASC), createdAt (DESC)');
+                }
+                
+                setRankingPosts([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+        
+        fetchRankingPosts();
+    }, [activeTagFilter, activeTimeFilter]);
 
     // Overall ranking data by time period
     const overallRankingDataRaw = {
@@ -1290,38 +1419,48 @@ const RankingPosts = ({ activeTimeFilter = 'Daily' }) => {
                                 }}
                                 data-testid="overall-ranking-scroll-container"
                             >
-                                <div className="flex space-x-3 pb-4" style={{ width: 'max-content' }}>
-                                    {overallRankingData[activeTimeFilter]?.reduce((pairs, item, index) => {
-                                        if (index % 2 === 0) {
-                                            const nextItem = overallRankingData[activeTimeFilter][index + 1];
-                                            pairs.push([item, nextItem]);
-                                        }
-                                        return pairs;
-                                    }, []).map((pair, pairIndex) => (
-                                        <motion.div
-                                            key={`${activeTimeFilter}-pair-${pairIndex}`}
-                                            initial={{ opacity: 0, x: 20 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ duration: 0.3, delay: pairIndex * 0.1 }}
-                                            className="flex space-x-3 flex-shrink-0 snap-start"
-                                        >
-                                            <div className="w-48 aspect-square">
-                                                <GridCard
-                                                    item={pair[0]}
-                                                    rank={pairIndex * 2 + 1}
-                                                />
-                                            </div>
-                                            {pair[1] && (
+                                {loading ? (
+                                    <div className="flex items-center justify-center py-12">
+                                        <div className="text-gray-500">読み込み中...</div>
+                                    </div>
+                                ) : rankingPosts.length > 0 ? (
+                                    <div className="flex space-x-3 pb-4" style={{ width: 'max-content' }}>
+                                        {rankingPosts.reduce((pairs, item, index) => {
+                                            if (index % 2 === 0) {
+                                                const nextItem = rankingPosts[index + 1];
+                                                pairs.push([item, nextItem]);
+                                            }
+                                            return pairs;
+                                        }, []).map((pair, pairIndex) => (
+                                            <motion.div
+                                                key={`${activeTimeFilter}-pair-${pairIndex}`}
+                                                initial={{ opacity: 0, x: 20 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                transition={{ duration: 0.3, delay: pairIndex * 0.1 }}
+                                                className="flex space-x-3 flex-shrink-0 snap-start"
+                                            >
                                                 <div className="w-48 aspect-square">
                                                     <GridCard
-                                                        item={pair[1]}
-                                                        rank={pairIndex * 2 + 2}
+                                                        item={pair[0]}
+                                                        rank={pairIndex * 2 + 1}
                                                     />
                                                 </div>
-                                            )}
-                                        </motion.div>
-                                    ))}
-                                </div>
+                                                {pair[1] && (
+                                                    <div className="w-48 aspect-square">
+                                                        <GridCard
+                                                            item={pair[1]}
+                                                            rank={pairIndex * 2 + 2}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </motion.div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center justify-center py-12">
+                                        <div className="text-gray-500">投稿がありません</div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
