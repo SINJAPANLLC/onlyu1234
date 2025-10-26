@@ -1169,6 +1169,14 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
         const isLiked = likedPosts.has(item.id);
         const isBookmarked = bookmarkedPosts.has(item.id);
         
+        // ビデオファイルかどうかをチェック
+        const isVideo = item.thumbnail && (
+            item.thumbnail.includes('.mp4') || 
+            item.thumbnail.includes('.quicktime') || 
+            item.thumbnail.includes('.MOV') || 
+            item.thumbnail.includes('.mov')
+        );
+        
         return (
             <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
@@ -1177,15 +1185,26 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
                 transition={{ duration: 0.3 }}
                 className="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl relative cursor-pointer"
                 data-testid={`grid-card-${item.id}`}
+                onClick={() => navigate(`/video/${item.id}`)}
             >
                 <div className="relative aspect-square">
-                    <motion.img
-                        src={item.thumbnail}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                        whileHover={{ scale: 1.1 }}
-                        transition={{ duration: 0.4 }}
-                    />
+                    {isVideo ? (
+                        <video
+                            src={item.thumbnail}
+                            className="w-full h-full object-cover"
+                            muted
+                            playsInline
+                            preload="metadata"
+                        />
+                    ) : (
+                        <motion.img
+                            src={item.thumbnail}
+                            alt={item.title}
+                            className="w-full h-full object-cover"
+                            whileHover={{ scale: 1.1 }}
+                            transition={{ duration: 0.4 }}
+                        />
+                    )}
                     {/* Gradient overlay at bottom */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                     
@@ -1227,12 +1246,18 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.2 }}
                     >
-                        <img
-                            src="/logo.webp"
-                            alt="Creator"
-                            className="w-6 h-6 rounded-full"
-                        />
-                        <span className="text-xs text-gray-600 truncate">{t('rankingPage.creatorName')}</span>
+                        {item.userAvatar ? (
+                            <img
+                                src={item.userAvatar}
+                                alt={item.creator || item.userName}
+                                className="w-6 h-6 rounded-full object-cover"
+                            />
+                        ) : (
+                            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-pink-400 to-pink-600 flex items-center justify-center text-white text-xs font-bold">
+                                {(item.creator || item.userName || '?').charAt(0).toUpperCase()}
+                            </div>
+                        )}
+                        <span className="text-xs text-gray-600 truncate">{item.creator || item.userName || t('rankingPage.creatorName')}</span>
                     </motion.div>
 
                     <motion.div 
