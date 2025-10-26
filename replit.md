@@ -52,6 +52,12 @@ The platform uses a React frontend with Vite, Tailwind CSS, and Framer Motion. I
     - POST /api/featured-creators: Add creator to featured list
     - PATCH /api/featured-creators/:id: Update creator position
     - DELETE /api/featured-creators/:id: Soft delete (isActive: false)
+*   Tag-based Ranking System (October 26, 2025):
+    - RankingPage.jsx: Tag filter UI with chips (すべて, サンプル, 素人, 個人撮影, 巨乳, 美少女, 人妻)
+    - Posts.jsx: Client-side tag filtering (Firestore composite index avoided)
+    - Tags stored as strings in Firestore, normalized to arrays in frontend for consistent filtering
+    - Ranking calculated by score (likes + bookmarks) and sorted client-side
+    - Known issue: Time filters (Daily/Weekly/Monthly) displayed but not yet functional
 
 ## External Dependencies
 *   **Firebase**: Authentication, Realtime Database, Firestore.

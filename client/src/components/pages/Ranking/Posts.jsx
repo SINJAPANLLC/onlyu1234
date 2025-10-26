@@ -101,27 +101,14 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
             try {
                 setLoading(true);
                 
-                // クエリの作成
-                let postsQuery = collection(db, 'posts');
-                let q;
-                
-                // タグでフィルタリング（tagsは配列なのでarray-containsを使用）
-                if (activeTagFilter && activeTagFilter !== 'all') {
-                    q = query(
-                        postsQuery,
-                        where('visibility', '==', 'public'),
-                        where('tags', 'array-contains', activeTagFilter),
-                        orderBy('createdAt', 'desc'),
-                        limit(50)
-                    );
-                } else {
-                    q = query(
-                        postsQuery,
-                        where('visibility', '==', 'public'),
-                        orderBy('createdAt', 'desc'),
-                        limit(50)
-                    );
-                }
+                // 全ての公開投稿を取得（クライアント側でフィルタリング）
+                const postsQuery = collection(db, 'posts');
+                const q = query(
+                    postsQuery,
+                    where('visibility', '==', 'public'),
+                    orderBy('createdAt', 'desc'),
+                    limit(100)
+                );
                 
                 const querySnapshot = await getDocs(q);
                 const fetchedPosts = [];
@@ -133,6 +120,14 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
                         ? convertToProxyUrl(data.files[0].thumbnailUrl || data.files[0].url)
                         : null;
                     
+                    // tagsを配列に正規化（文字列または配列の可能性がある）
+                    let tags = [];
+                    if (Array.isArray(data.tags)) {
+                        tags = data.tags;
+                    } else if (typeof data.tags === 'string' && data.tags.trim()) {
+                        tags = [data.tags.trim()];
+                    }
+                    
                     fetchedPosts.push({
                         id: docSnap.id,
                         title: data.title || 'タイトルなし',
@@ -143,7 +138,7 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
                         userName: data.userName || '匿名',
                         userAvatar: data.userAvatar || null,
                         createdAt: data.createdAt ? new Date(data.createdAt.seconds * 1000).toISOString() : new Date().toISOString(),
-                        tags: data.tags || [],
+                        tags: tags,
                         duration: '00:00',
                         score: (data.likes || 0) + (data.bookmarks || 0)
                     });
@@ -171,18 +166,28 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
                 }
                 
                 // ユーザー情報を投稿に統合
-                const postsWithUserInfo = fetchedPosts.map(post => ({
+                let postsWithUserInfo = fetchedPosts.map(post => ({
                     ...post,
                     creator: usersMap[post.userId]?.userName || post.userName,
                     userName: usersMap[post.userId]?.userName || post.userName,
                     userAvatar: usersMap[post.userId]?.userAvatar || post.userAvatar
                 }));
                 
+                // クライアント側でタグフィルタリング
+                if (activeTagFilter && activeTagFilter !== 'all') {
+                    postsWithUserInfo = postsWithUserInfo.filter(post => 
+                        post.tags && post.tags.includes(activeTagFilter)
+                    );
+                }
+                
                 // スコアでソート
                 const sortedPosts = postsWithUserInfo.sort((a, b) => b.score - a.score);
                 
-                setRankingPosts(sortedPosts);
-                console.log(`✅ Fetched ${sortedPosts.length} ranking posts with tag filter: ${activeTagFilter}`);
+                // 上位50件に制限
+                const limitedPosts = sortedPosts.slice(0, 50);
+                
+                setRankingPosts(limitedPosts);
+                console.log(`✅ Fetched ${limitedPosts.length} ranking posts with tag filter: ${activeTagFilter}`);
                 
             } catch (error) {
                 console.error('Error fetching ranking posts:', error);
