@@ -1255,6 +1255,34 @@ const SocialFeedScreen = () => {
               >
                 {posts[currentPostIndex]?.description || '説明'}
               </motion.div>
+
+              {/* Tags */}
+              <motion.div 
+                className="flex flex-wrap gap-2"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6 }}
+              >
+                {(() => {
+                  const tags = Array.isArray(posts[currentPostIndex]?.tags) ? posts[currentPostIndex].tags :
+                             Array.isArray(posts[currentPostIndex]?.genres) ? posts[currentPostIndex].genres :
+                             typeof posts[currentPostIndex]?.tags === 'string' && posts[currentPostIndex].tags ? [posts[currentPostIndex].tags] :
+                             [];
+                  return tags.map((tag, index) => (
+                    <motion.span
+                      key={tag}
+                      className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-[10px] rounded border border-white/30"
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.6 + index * 0.1 }}
+                      whileTap={{ scale: 0.95 }}
+                      data-testid={`tag-${tag}`}
+                    >
+                      {tag}
+                    </motion.span>
+                  ));
+                })()}
+              </motion.div>
             </motion.div>
           </motion.div>
         )}
