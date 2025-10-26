@@ -4,6 +4,7 @@ import { ChevronRight, Star } from 'lucide-react';
 import { genreData, getGenreVideoCount, updateGenreVideoCount } from '../data/constants';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import squirtingImage from '@assets/S__23355436_1761458269036.jpg';
 
 const RecommendedGenres = ({ likedItems, toggleLike }) => {
     const navigate = useNavigate();
@@ -18,7 +19,7 @@ const RecommendedGenres = ({ likedItems, toggleLike }) => {
         '/genre-4.png',
         '/genre-5.png',
         '/genre-6.png',
-        '/genre-7.png',
+        squirtingImage,  // 潮吹き (beautifulWoman) の画像
         '/genre-8.png',
     ];
 
