@@ -14,6 +14,7 @@ const FeaturedAdminPage = () => {
     const [featuredPosts, setFeaturedPosts] = useState([]);
     const [featuredUsers, setFeaturedUsers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [videoDurations, setVideoDurations] = useState({});
 
     // サムネイル画像
     const thumbnailImages = [
@@ -21,6 +22,28 @@ const FeaturedAdminPage = () => {
         '/genre-2.png',
         '/genre-3.png',
     ];
+
+    // 動画の再生時間を取得する関数
+    const getVideoDuration = (videoUrl) => {
+        return new Promise((resolve) => {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            
+            video.onloadedmetadata = () => {
+                const duration = video.duration;
+                const minutes = Math.floor(duration / 60);
+                const seconds = Math.floor(duration % 60);
+                const formattedDuration = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                resolve(formattedDuration);
+            };
+            
+            video.onerror = () => {
+                resolve('00:00');
+            };
+            
+            video.src = videoUrl;
+        });
+    };
 
     // Load featured pickups from API and creators from Firestore
     useEffect(() => {
@@ -161,6 +184,27 @@ const FeaturedAdminPage = () => {
                 .sort((a, b) => a.position - b.position)
                 .slice(0, 10);
             setFeaturedPosts(validPosts);
+            
+            // 各投稿の動画の再生時間を取得
+            validPosts.forEach(async (post) => {
+                if (post.files && post.files.length > 0) {
+                    const firstFile = post.files[0];
+                    if (firstFile.type?.includes('video') || firstFile.resourceType === 'video') {
+                        let videoUrl = firstFile.url;
+                        
+                        // Replit Object Storageの場合はプロキシURLに変換
+                        if (videoUrl.includes('replit-objstore')) {
+                            videoUrl = `/api/proxy/public/${videoUrl.split('/public/')[1]}`;
+                        }
+                        
+                        const duration = await getVideoDuration(videoUrl);
+                        setVideoDurations(prev => ({
+                            ...prev,
+                            [post.id]: duration
+                        }));
+                    }
+                }
+            });
         } catch (error) {
             console.error('Error loading featured pickups:', error);
             // Fallback to default posts if error
@@ -477,7 +521,7 @@ const FeaturedAdminPage = () => {
                                         className="absolute bottom-2 right-2 bg-black/80 backdrop-blur-sm text-white text-xs px-2 py-1 rounded font-semibold"
                                         data-testid={`duration-${post.id}`}
                                     >
-                                        {post.duration}
+                                        {videoDurations[post.id] || post.duration || '00:00'}
                                     </motion.div>
                                 </div>
 
