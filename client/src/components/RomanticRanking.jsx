@@ -473,33 +473,43 @@ const Ranking = () => {
                         >
                             {/* サムネイル */}
                             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-pink-50 to-pink-100">
-                                {post.thumbnail && !post.thumbnail.endsWith('.mp4') ? (
-                                    // 画像サムネイルの場合
-                                    <motion.img
-                                        src={post.thumbnail}
-                                        alt={post.title}
-                                        className="w-full h-full object-cover"
-                                        animate={{ 
-                                            scale: [1, 1.05, 1],
-                                            x: [0, 5, 0],
-                                            y: [0, -3, 0]
-                                        }}
-                                        transition={{ 
-                                            duration: 8,
-                                            repeat: Infinity,
-                                            ease: "easeInOut"
-                                        }}
-                                        whileHover={{ scale: 1.15 }}
-                                    />
-                                ) : post.thumbnail && post.thumbnail.endsWith('.mp4') ? (
-                                    // 動画ファイルの場合、最初のフレームを表示
-                                    <video
-                                        src={post.thumbnail}
-                                        className="w-full h-full object-cover"
-                                        preload="metadata"
-                                        muted
-                                        playsInline
-                                    />
+                                {post.thumbnail ? (
+                                    (post.thumbnail.endsWith('.mp4') || post.thumbnail.endsWith('.quicktime') || post.thumbnail.endsWith('.MOV') || post.thumbnail.endsWith('.mov')) ? (
+                                        // 動画ファイルの場合、最初のフレームを表示
+                                        <video
+                                            src={post.thumbnail}
+                                            className="w-full h-full object-cover"
+                                            preload="metadata"
+                                            muted
+                                            playsInline
+                                            onError={(e) => {
+                                                console.error('Video thumbnail error:', e);
+                                                e.target.style.display = 'none';
+                                            }}
+                                        />
+                                    ) : (
+                                        // 画像サムネイルの場合
+                                        <motion.img
+                                            src={post.thumbnail}
+                                            alt={post.title}
+                                            className="w-full h-full object-cover"
+                                            animate={{ 
+                                                scale: [1, 1.05, 1],
+                                                x: [0, 5, 0],
+                                                y: [0, -3, 0]
+                                            }}
+                                            transition={{ 
+                                                duration: 8,
+                                                repeat: Infinity,
+                                                ease: "easeInOut"
+                                            }}
+                                            whileHover={{ scale: 1.15 }}
+                                            onError={(e) => {
+                                                console.error('Image thumbnail error:', e.target.src);
+                                                e.target.src = '/genre-1.png';
+                                            }}
+                                        />
+                                    )
                                 ) : (
                                     // サムネイルがない場合
                                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-pink-100 to-pink-200">
