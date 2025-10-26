@@ -79,10 +79,10 @@ const FeaturedCreators = () => {
             <div className="mb-8 sm:mb-12 mt-8 sm:mt-12">
                 <div className="hidden md:grid md:grid-cols-3 gap-6">
                     {[1, 2, 3].map((index) => (
-                        <div key={index} className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-gray-200 animate-pulse" />
+                        <div key={index} className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-gray-200 animate-pulse" />
                     ))}
                 </div>
-                <div className="md:hidden relative aspect-[4/3] rounded-2xl overflow-hidden bg-gray-200 animate-pulse" />
+                <div className="md:hidden relative aspect-[16/9] rounded-2xl overflow-hidden bg-gray-200 animate-pulse" />
             </div>
         );
     }
@@ -107,7 +107,7 @@ const FeaturedCreators = () => {
                         data-testid={`slider-desktop-${index}`}
                         onClick={() => slider.link && window.open(slider.link, '_blank')}
                     >
-                        <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100">
+                        <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-gray-100">
                             <motion.img 
                                 src={slider.imageUrl}
                                 alt={slider.title || `Featured ${index + 1}`}
@@ -146,7 +146,7 @@ const FeaturedCreators = () => {
 
             {/* Mobile Slider */}
             <div className="relative md:hidden">
-                <div className="relative aspect-[4/3] rounded-2xl overflow-hidden">
+                <div className="relative aspect-[16/9] rounded-2xl overflow-hidden">
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={currentSlide}
