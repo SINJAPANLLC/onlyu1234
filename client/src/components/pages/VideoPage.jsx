@@ -132,8 +132,8 @@ const VideoPage = () => {
                     
                     setVideoData({
                         id: postDoc.id,
-                        title: postData.title || 'Video',
-                        description: postData.description || postData.content || '',
+                        title: postData.title || 'タイトルなし',
+                        description: postData.explanation || postData.description || postData.content || '説明なし',
                         creator: creatorData,
                         type: 'video',
                         videoUrl: videoUrl,
