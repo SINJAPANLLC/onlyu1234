@@ -784,7 +784,9 @@ const VideoPage = () => {
                                 whileHover={{ scale: 1.02 }}
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    toggleVideoPlayback();
+                                    if (videoData?.userId) {
+                                        navigate(`/profile/${videoData.userId}`);
+                                    }
                                 }}
                                 className="bg-gradient-to-r from-pink-500 to-pink-600 text-white py-2.5 px-4 rounded-lg flex items-center shadow-lg"
                                 data-testid="button-watch-main-video"
