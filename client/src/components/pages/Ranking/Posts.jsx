@@ -984,6 +984,29 @@ const RankingPosts = ({ activeTimeFilter = 'Daily', activeTagFilter = 'all' }) =
         }
     ];
 
+    // ジャンル別にフィルタリングする関数
+    const filterByGenre = (posts, genreTags) => {
+        return posts.filter(post => {
+            if (!post.tags || post.tags.length === 0) return false;
+            
+            // ジャンルタグのいずれかに一致するかチェック
+            return genreTags.some(genreTag => 
+                post.tags.some(postTag => 
+                    postTag.toLowerCase().includes(genreTag.toLowerCase()) ||
+                    genreTag.toLowerCase().includes(postTag.toLowerCase())
+                )
+            );
+        });
+    };
+
+    // 各ジャンル別ランキングデータ（Firestoreベース）
+    const adultServicesDataFirestore = filterByGenre(rankingPosts, ['デリヘル', 'adult', 'デリ']);
+    const noPantiesDataFirestore = filterByGenre(rankingPosts, ['ノーパン', 'noPanties', 'ノーパン配信']);
+    const ntrcheatingFirestore = filterByGenre(rankingPosts, ['寝取られ', 'ntr', '不倫', 'cheating', 'NTR']);
+    const spaFirestore = filterByGenre(rankingPosts, ['エステ', 'spa', 'マッサージ']);
+    const chubbyFirestore = filterByGenre(rankingPosts, ['ぽっちゃり', 'chubby', 'ムチムチ']);
+    const buttRankingFirestore = filterByGenre(rankingPosts, ['お尻', 'butt', '尻', 'けつ']);
+
     // Intersection Observer to detect visible sections
     useEffect(() => {
         const observer = new IntersectionObserver(
